@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var goalViewModel: GoalViewModel
     private lateinit var reminderViewModel: ReminderViewModel
+    private lateinit var focusSessionViewModel: FocusSessionViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +43,8 @@ class MainActivity : ComponentActivity() {
         val noteRepository = NoteRepository(database.noteDao())
         val goalRepository = GoalRepository(database.goalDao())
         val reminderRepository = ReminderRepository(database.reminderDao())
+        val focusSessionRepository =
+            FocusSessionRepository(database.focusSessionDao())
 
         taskViewModel = ViewModelProvider(
             this,
@@ -63,13 +66,19 @@ class MainActivity : ComponentActivity() {
             ReminderViewModelFactory(application, reminderRepository)
         )[ReminderViewModel::class.java]
 
+        focusSessionViewModel = ViewModelProvider(
+            this,
+            FocusSessionViewModelFactory(focusSessionRepository)
+        )[FocusSessionViewModel::class.java]
+
         setContent {
             LifeOSTheme {
                 LifeOSApp(
                     taskViewModel,
                     noteViewModel,
                     goalViewModel,
-                    reminderViewModel
+                    reminderViewModel,
+                    focusSessionViewModel
                 )
             }
         }
@@ -81,7 +90,8 @@ fun LifeOSApp(
     taskViewModel: TaskViewModel,
     noteViewModel: NoteViewModel,
     goalViewModel: GoalViewModel,
-    reminderViewModel: ReminderViewModel
+    reminderViewModel: ReminderViewModel,
+    focusSessionViewModel: FocusSessionViewModel
 ) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -93,6 +103,7 @@ fun LifeOSApp(
         "Notes",
         "Goals",
         "Reminders",
+        "Focus",
         "Insights",
         "Profile"
     )
@@ -104,6 +115,7 @@ fun LifeOSApp(
         Icons.Default.Description,
         Icons.Default.Flag,
         Icons.Default.Notifications,
+        Icons.Default.Timer,
         Icons.Default.BarChart,
         Icons.Default.Person
     )
@@ -126,7 +138,7 @@ fun LifeOSApp(
                             )
                         },
                         label = {
-                            Text(title, fontSize = 9.sp)
+                            Text(title, fontSize = 8.sp)
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PurplePrimary,
@@ -153,8 +165,9 @@ fun LifeOSApp(
                 3 -> NotesScreen(noteViewModel)
                 4 -> GoalsScreen(goalViewModel)
                 5 -> RemindersScreen(reminderViewModel)
-                6 -> InsightsScreen()
-                7 -> ProfileScreen()
+                6 -> FocusScreen(focusSessionViewModel)
+                7 -> InsightsScreen()
+                8 -> ProfileScreen()
             }
         }
     }
