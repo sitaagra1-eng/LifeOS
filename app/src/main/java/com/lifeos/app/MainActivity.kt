@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
         reminderViewModel = ViewModelProvider(
             this,
-            ReminderViewModelFactory(reminderRepository)
+            ReminderViewModelFactory(application, reminderRepository)
         )[ReminderViewModel::class.java]
 
         setContent {
