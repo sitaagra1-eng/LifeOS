@@ -27,6 +27,8 @@ import java.util.Locale
 @Composable
 fun RemindersScreen(viewModel: ReminderViewModel) {
 
+    NotificationPermissionRequester()
+
     val reminders by viewModel.allReminders.collectAsStateWithLifecycle()
 
     var showDialog by remember { mutableStateOf(false) }
