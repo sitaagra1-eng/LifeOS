@@ -1,3 +1,4 @@
+
 package com.lifeos.app
 
 import kotlinx.coroutines.flow.Flow
@@ -15,8 +16,8 @@ class ReminderRepository(
     val completedReminders: Flow<List<ReminderEntity>> =
         reminderDao.getCompletedReminders()
 
-    suspend fun insert(reminder: ReminderEntity) {
-        reminderDao.insertReminder(reminder)
+    suspend fun insert(reminder: ReminderEntity): Long {
+        return reminderDao.insertReminder(reminder)
     }
 
     suspend fun update(reminder: ReminderEntity) {
