@@ -2,6 +2,7 @@
 package com.lifeos.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,17 +22,32 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun TasksScreen(viewModel: TaskViewModel) {
-
+fun TasksScreen(
+    viewModel: TaskViewModel,
+    initialSelectedId: Int? = null
+) {
     val tasks by viewModel.allTasks.collectAsStateWithLifecycle()
 
     var filter by remember { mutableStateOf("All") }
     var showDialog by remember { mutableStateOf(false) }
+    var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
 
     var title by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Personal") }
     var priority by remember { mutableStateOf("Medium") }
     var dueDate by remember { mutableStateOf("Today") }
+
+    // Open the exact task selected from Global Search.
+    LaunchedEffect(initialSelectedId, tasks) {
+        val id = initialSelectedId
+        if (id != null && id >= 0) {
+            val matchingTask = tasks.firstOrNull { it.id == id }
+            if (matchingTask != null) {
+                editingTask = matchingTask
+                showDialog = true
+            }
+        }
+    }
 
     val completed = tasks.count { it.completed }
 
@@ -53,7 +69,6 @@ fun TasksScreen(viewModel: TaskViewModel) {
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
         item {
             Text(
                 "STAY ORGANIZED",
@@ -133,7 +148,14 @@ fun TasksScreen(viewModel: TaskViewModel) {
                 )
 
                 FilledIconButton(
-                    onClick = { showDialog = true },
+                    onClick = {
+                        editingTask = null
+                        title = ""
+                        category = "Personal"
+                        priority = "Medium"
+                        dueDate = "Today"
+                        showDialog = true
+                    },
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = PurplePrimary
                     )
@@ -170,16 +192,22 @@ fun TasksScreen(viewModel: TaskViewModel) {
         }
 
         items(visibleTasks, key = { it.id }) { task ->
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(NavyCard)
+                    .clickable {
+                        editingTask = task
+                        title = task.title
+                        category = task.category
+                        priority = task.priority
+                        dueDate = task.dueDate
+                        showDialog = true
+                    }
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Checkbox(
                     checked = task.completed,
                     onCheckedChange = { checked ->
@@ -194,7 +222,6 @@ fun TasksScreen(viewModel: TaskViewModel) {
                 )
 
                 Column(Modifier.weight(1f)) {
-
                     Text(
                         task.title,
                         color = if (task.completed)
@@ -239,14 +266,22 @@ fun TasksScreen(viewModel: TaskViewModel) {
 
     if (showDialog) {
         AlertDialog(
-            onDismissRequest = { showDialog = false },
+            onDismissRequest = {
+                showDialog = false
+                editingTask = null
+            },
             containerColor = NavyCard,
             title = {
-                Text("Create a task", color = TextPrimary)
+                Text(
+                    if (editingTask == null) "Create a task"
+                    else "Edit task",
+                    color = TextPrimary
+                )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
@@ -295,26 +330,44 @@ fun TasksScreen(viewModel: TaskViewModel) {
                 TextButton(
                     onClick = {
                         if (title.isNotBlank()) {
-                            viewModel.addTask(
-                                title.trim(),
-                                category,
-                                priority,
-                                dueDate
-                            )
+                            val existingTask = editingTask
 
-                            title = ""
-                            category = "Personal"
-                            priority = "Medium"
-                            dueDate = "Today"
+                            if (existingTask == null) {
+                                viewModel.addTask(
+                                    title.trim(),
+                                    category,
+                                    priority,
+                                    dueDate
+                                )
+                            } else {
+                                viewModel.updateTask(
+                                    existingTask.copy(
+                                        title = title.trim(),
+                                        category = category,
+                                        priority = priority,
+                                        dueDate = dueDate
+                                    )
+                                )
+                            }
+
                             showDialog = false
+                            editingTask = null
                         }
                     }
                 ) {
-                    Text("Create", color = PurplePrimary)
+                    Text(
+                        if (editingTask == null) "Create" else "Save",
+                        color = PurplePrimary
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
+                TextButton(
+                    onClick = {
+                        showDialog = false
+                        editingTask = null
+                    }
+                ) {
                     Text("Cancel", color = TextSecondary)
                 }
             }
