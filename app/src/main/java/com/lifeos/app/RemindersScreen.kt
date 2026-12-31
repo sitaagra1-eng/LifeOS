@@ -223,6 +223,7 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewReminderDialog(
     onDismiss: () -> Unit,
@@ -233,9 +234,17 @@ private fun NewReminderDialog(
     var description by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Personal") }
     var repeat by remember { mutableStateOf("Never") }
+    var repeatExpanded by remember { mutableStateOf(false) }
 
     var selectedTime by remember { mutableLongStateOf(0L) }
     var timeSelected by remember { mutableStateOf(false) }
+
+    val repeatOptions = listOf(
+        "Never",
+        "Daily",
+        "Weekly",
+        "Monthly"
+    )
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -276,32 +285,71 @@ private fun NewReminderDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Reminder title") },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Description") }
+                    label = { Text("Description") },
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
                     label = { Text("Category") },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
-                    value = repeat,
-                    onValueChange = { repeat = it },
-                    label = { Text("Repeat: Never / Daily / Weekly") },
-                    singleLine = true
-                )
+                ExposedDropdownMenuBox(
+                    expanded = repeatExpanded,
+                    onExpandedChange = {
+                        repeatExpanded = !repeatExpanded
+                    }
+                ) {
+                    OutlinedTextField(
+                        value = repeat,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Repeat") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(
+                                expanded = repeatExpanded
+                            )
+                        },
+                        modifier = Modifier
+                            .menuAnchor(
+                                MenuAnchorType.PrimaryNotEditable,
+                                enabled = true
+                            )
+                            .fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = repeatExpanded,
+                        onDismissRequest = {
+                            repeatExpanded = false
+                        }
+                    ) {
+                        repeatOptions.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = {
+                                    repeat = option
+                                    repeatExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
 
                 OutlinedButton(
                     onClick = { openDatePicker() },
@@ -311,7 +359,9 @@ private fun NewReminderDialog(
                         Icons.Default.CalendarMonth,
                         contentDescription = null
                     )
+
                     Spacer(Modifier.width(8.dp))
+
                     Text(
                         if (timeSelected) {
                             SimpleDateFormat(
@@ -323,17 +373,27 @@ private fun NewReminderDialog(
                         }
                     )
                 }
+
+                if (timeSelected && selectedTime <= System.currentTimeMillis()) {
+                    Text(
+                        "Please select a future date and time.",
+                        color = Color(0xFFFF7B8B),
+                        fontSize = 12.sp
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = title.isNotBlank() && timeSelected,
+                enabled = title.isNotBlank() &&
+                    timeSelected &&
+                    selectedTime > System.currentTimeMillis(),
                 onClick = {
                     onSave(
                         title.trim(),
                         description.trim(),
                         selectedTime,
-                        repeat.trim().ifBlank { "Never" },
+                        repeat,
                         category.trim().ifBlank { "Personal" }
                     )
                 }
