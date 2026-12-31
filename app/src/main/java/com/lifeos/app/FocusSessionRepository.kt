@@ -22,6 +22,22 @@ class FocusSessionRepository(
     val completedSessionCount: Flow<Int> =
         focusSessionDao.getCompletedSessionCount()
 
+    val completedBreakCount: Flow<Int> =
+        focusSessionDao.getCompletedBreakCount()
+
+    val totalBreakMinutes: Flow<Int> =
+        focusSessionDao.getTotalBreakMinutes()
+
+    fun getFocusMinutesBetween(
+        startTime: Long,
+        endTime: Long
+    ): Flow<Int> {
+        return focusSessionDao.getFocusMinutesBetween(
+            startTime,
+            endTime
+        )
+    }
+
     suspend fun insert(session: FocusSessionEntity): Long {
         return focusSessionDao.insertSession(session)
     }
