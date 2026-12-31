@@ -90,7 +90,7 @@ fun LifeOSApp() {
         ) {
             when (selectedTab) {
                 0 -> HomeScreen()
-                1 -> SimpleScreen("Planner", "Your schedule, beautifully organized.")
+                1 -> 1 -> PlannerScreen()
                 2 -> SimpleScreen("Tasks", "Stay focused on what matters.")
                 3 -> SimpleScreen("Insights", "Your progress at a glance.")
                 4 -> SimpleScreen("Profile", "Your personal LifeOS settings.")
