@@ -2,6 +2,7 @@
 package com.lifeos.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,8 +44,10 @@ private val expenseCategories = listOf(
 )
 
 @Composable
-fun ExpensesScreen(viewModel: ExpenseViewModel) {
-
+fun ExpensesScreen(
+    viewModel: ExpenseViewModel,
+    initialSelectedId: Int? = null
+) {
     val balance by viewModel.balance.collectAsStateWithLifecycle()
     val totalIncome by viewModel.totalIncome.collectAsStateWithLifecycle()
     val totalExpenses by viewModel.totalExpenses.collectAsStateWithLifecycle()
@@ -53,8 +56,27 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
     var showAddDialog by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("All") }
 
+    var editingTransaction by remember {
+        mutableStateOf<ExpenseEntity?>(null)
+    }
+
     var transactionToDelete by remember {
         mutableStateOf<ExpenseEntity?>(null)
+    }
+
+    LaunchedEffect(initialSelectedId, transactions) {
+        val id = initialSelectedId
+
+        if (id != null && id >= 0) {
+            val matchingTransaction = transactions.firstOrNull {
+                it.id == id
+            }
+
+            if (matchingTransaction != null) {
+                editingTransaction = matchingTransaction
+                showAddDialog = true
+            }
+        }
     }
 
     val filteredTransactions = transactions.filter {
@@ -72,7 +94,6 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
         item {
             Text(
                 text = "Expense Tracker",
@@ -115,19 +136,17 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
 
         item {
             Button(
-                onClick = { showAddDialog = true },
+                onClick = {
+                    editingTransaction = null
+                    showAddDialog = true
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null
-                )
-
+                Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-
                 Text(
                     "Add Transaction",
                     fontWeight = FontWeight.Bold
@@ -145,11 +164,8 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
         }
 
         item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("All", "Income", "Expense").forEach { filter ->
-
                     FilterChip(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
@@ -160,7 +176,6 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
         }
 
         if (filteredTransactions.isEmpty()) {
-
             item {
                 Column(
                     modifier = Modifier
@@ -190,16 +205,17 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
                     )
                 }
             }
-
         } else {
-
             items(
                 items = filteredTransactions,
                 key = { it.id }
             ) { transaction ->
-
                 TransactionCard(
                     transaction = transaction,
+                    onClick = {
+                        editingTransaction = transaction
+                        showAddDialog = true
+                    },
                     onDelete = {
                         transactionToDelete = transaction
                     }
@@ -210,23 +226,44 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
 
     if (showAddDialog) {
         AddTransactionDialog(
-            onDismiss = { showAddDialog = false },
-            onSave = { title, type, amount, category, description ->
-                viewModel.addTransaction(
-                    title = title,
-                    type = type,
-                    amountPaise = amount,
-                    category = category,
-                    description = description,
-                    transactionDate = System.currentTimeMillis()
-                )
+            transaction = editingTransaction,
+            onDismiss = {
                 showAddDialog = false
+                editingTransaction = null
+            },
+            onSave = { title, type, amount, category, description ->
+                val existing = editingTransaction
+
+                if (existing == null) {
+                    viewModel.addTransaction(
+                        title = title,
+                        type = type,
+                        amountPaise = amount,
+                        category = category,
+                        description = description,
+                        transactionDate = System.currentTimeMillis()
+                    )
+                } else {
+                    viewModel.updateTransaction(
+                        existing.copy(
+                            title = title,
+                            type = type,
+                            amountPaise = amount,
+                            category = category,
+                            description = description,
+                            transactionDate = existing.transactionDate,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+
+                showAddDialog = false
+                editingTransaction = null
             }
         )
     }
 
     transactionToDelete?.let { transaction ->
-
         AlertDialog(
             onDismissRequest = {
                 transactionToDelete = null
@@ -265,17 +302,12 @@ fun ExpensesScreen(viewModel: ExpenseViewModel) {
 
 @Composable
 private fun BalanceCard(balance: Long) {
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                NavyCard,
-                RoundedCornerShape(22.dp)
-            )
+            .background(NavyCard, RoundedCornerShape(22.dp))
             .padding(22.dp)
     ) {
-
         Text(
             "TOTAL BALANCE",
             color = TextSecondary,
@@ -309,20 +341,12 @@ private fun MoneySummaryCard(
     isIncome: Boolean,
     modifier: Modifier = Modifier
 ) {
-
     Column(
         modifier = modifier
-            .background(
-                NavySurface,
-                RoundedCornerShape(18.dp)
-            )
+            .background(NavySurface, RoundedCornerShape(18.dp))
             .padding(16.dp)
     ) {
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = if (isIncome) {
                     Icons.Default.ArrowDownward
@@ -357,9 +381,9 @@ private fun MoneySummaryCard(
 @Composable
 private fun TransactionCard(
     transaction: ExpenseEntity,
+    onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-
     val isIncome = transaction.type == "Income"
 
     val date = SimpleDateFormat(
@@ -370,19 +394,12 @@ private fun TransactionCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                NavySurface,
-                RoundedCornerShape(17.dp)
-            )
+            .background(NavySurface, RoundedCornerShape(17.dp))
+            .clickable(onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-        ) {
-
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 transaction.title,
                 color = TextPrimary,
@@ -409,10 +426,7 @@ private fun TransactionCard(
             }
         }
 
-        Column(
-            horizontalAlignment = Alignment.End
-        ) {
-
+        Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = "${if (isIncome) "+" else "-"}${formatMoney(transaction.amountPaise)}",
                 color = if (isIncome) SuccessGreen else AccentPink,
@@ -420,9 +434,7 @@ private fun TransactionCard(
                 fontSize = 14.sp
             )
 
-            IconButton(
-                onClick = onDelete
-            ) {
+            IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Default.Delete,
                     contentDescription = "Delete transaction",
@@ -435,6 +447,7 @@ private fun TransactionCard(
 
 @Composable
 private fun AddTransactionDialog(
+    transaction: ExpenseEntity?,
     onDismiss: () -> Unit,
     onSave: (
         String,
@@ -444,37 +457,44 @@ private fun AddTransactionDialog(
         String
     ) -> Unit
 ) {
+    var title by remember(transaction?.id) {
+        mutableStateOf(transaction?.title ?: "")
+    }
 
-    var title by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
+    var amount by remember(transaction?.id) {
+        mutableStateOf(
+            transaction?.let {
+                BigDecimal.valueOf(it.amountPaise, 2).toPlainString()
+            } ?: ""
+        )
+    }
 
-    var type by remember { mutableStateOf("Expense") }
-    var category by remember { mutableStateOf("Other") }
+    var description by remember(transaction?.id) {
+        mutableStateOf(transaction?.description ?: "")
+    }
+
+    var type by remember(transaction?.id) {
+        mutableStateOf(transaction?.type ?: "Expense")
+    }
+
+    var category by remember(transaction?.id) {
+        mutableStateOf(transaction?.category ?: "Other")
+    }
 
     var categoryExpanded by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-
         title = {
             Text(
-                "Add Transaction",
+                if (transaction == null) "Add Transaction" else "Edit Transaction",
                 fontWeight = FontWeight.Bold
             )
         },
-
         text = {
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = type == "Expense",
                         onClick = { type = "Expense" },
@@ -499,9 +519,7 @@ private fun AddTransactionDialog(
                 OutlinedTextField(
                     value = amount,
                     onValueChange = {
-                        if (
-                            it.matches(Regex("^\\d{0,10}(\\.\\d{0,2})?$"))
-                        ) {
+                        if (it.matches(Regex("^\\d{0,10}(\\.\\d{0,2})?$"))) {
                             amount = it
                         }
                     },
@@ -514,7 +532,6 @@ private fun AddTransactionDialog(
                 )
 
                 Box {
-
                     OutlinedButton(
                         onClick = {
                             categoryExpanded = true
@@ -530,9 +547,7 @@ private fun AddTransactionDialog(
                             categoryExpanded = false
                         }
                     ) {
-
                         expenseCategories.forEach { item ->
-
                             DropdownMenuItem(
                                 text = { Text(item) },
                                 onClick = {
@@ -553,6 +568,19 @@ private fun AddTransactionDialog(
                     maxLines = 3
                 )
 
+                if (transaction != null) {
+                    Text(
+                        "Transaction date: ${
+                            SimpleDateFormat(
+                                "dd MMM yyyy",
+                                Locale.getDefault()
+                            ).format(Date(transaction.transactionDate))
+                        }",
+                        color = TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+
                 if (errorMessage.isNotBlank()) {
                     Text(
                         errorMessage,
@@ -562,11 +590,9 @@ private fun AddTransactionDialog(
                 }
             }
         },
-
         confirmButton = {
             TextButton(
                 onClick = {
-
                     val amountPaise = try {
                         BigDecimal(amount)
                             .setScale(2, RoundingMode.UNNECESSARY)
@@ -591,16 +617,16 @@ private fun AddTransactionDialog(
                     }
                 }
             ) {
-                Text("Save")
+                Text(
+                    if (transaction == null) "Save" else "Update"
+                )
             }
         },
-
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
             }
         },
-
         containerColor = NavySurface,
         titleContentColor = TextPrimary,
         textContentColor = TextPrimary
