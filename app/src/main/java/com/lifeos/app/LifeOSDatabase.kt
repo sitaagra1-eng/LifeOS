@@ -1,3 +1,4 @@
+
 package com.lifeos.app
 
 import android.content.Context
@@ -11,9 +12,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         TaskEntity::class,
         NoteEntity::class,
-        GoalEntity::class
+        GoalEntity::class,
+        ReminderEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class LifeOSDatabase : RoomDatabase() {
@@ -21,6 +23,7 @@ abstract class LifeOSDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun noteDao(): NoteDao
     abstract fun goalDao(): GoalDao
+    abstract fun reminderDao(): ReminderDao
 
     companion object {
 
@@ -66,6 +69,26 @@ abstract class LifeOSDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS reminders (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        reminderTime INTEGER NOT NULL,
+                        repeatType TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        isCompleted INTEGER NOT NULL,
+                        isNotificationEnabled INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): LifeOSDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -75,7 +98,8 @@ abstract class LifeOSDatabase : RoomDatabase() {
                 )
                     .addMigrations(
                         MIGRATION_1_2,
-                        MIGRATION_2_3
+                        MIGRATION_2_3,
+                        MIGRATION_3_4
                     )
                     .build()
 
