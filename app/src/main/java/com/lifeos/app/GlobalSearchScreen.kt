@@ -39,7 +39,7 @@ fun GlobalSearchScreen(
     reminderViewModel: ReminderViewModel,
     expenseViewModel: ExpenseViewModel,
     onBack: () -> Unit = {},
-    onResultClick: (String) -> Unit = {}
+    onResultClick: (String, Int) -> Unit = { _, _ -> }
 ) {
     val tasks by taskViewModel.allTasks.collectAsStateWithLifecycle()
     val notes by noteViewModel.allNotes.collectAsStateWithLifecycle()
@@ -191,10 +191,7 @@ fun GlobalSearchScreen(
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
-                Text(
-                    "Search across LifeOS...",
-                    color = TextSecondary
-                )
+                Text("Search across LifeOS...", color = TextSecondary)
             },
             leadingIcon = {
                 Icon(
@@ -339,7 +336,7 @@ fun GlobalSearchScreen(
                     SearchResultCard(
                         result = result,
                         onClick = {
-                            onResultClick(result.category)
+                            onResultClick(result.category, result.id)
                         }
                     )
                 }
