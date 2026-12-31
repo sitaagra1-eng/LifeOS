@@ -105,18 +105,11 @@ fun LifeOSApp(
 ) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var isSearchOpen by remember { mutableStateOf(false) }
 
     val tabs = listOf(
-        "Home",
-        "Planner",
-        "Tasks",
-        "Notes",
-        "Goals",
-        "Reminders",
-        "Focus",
-        "Money",
-        "Insights",
-        "Profile"
+        "Home", "Planner", "Tasks", "Notes", "Goals",
+        "Reminders", "Focus", "Money", "Insights", "Profile"
     )
 
     val icons = listOf(
@@ -135,36 +128,37 @@ fun LifeOSApp(
     Scaffold(
         containerColor = NavyBackground,
         bottomBar = {
-            NavigationBar(
-                containerColor = NavySurface,
-                contentColor = TextPrimary
-            ) {
-                tabs.forEachIndexed { index, title ->
-
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = {
-                            Icon(
-                                icons[index],
-                                contentDescription = title
+            if (!isSearchOpen) {
+                NavigationBar(
+                    containerColor = NavySurface,
+                    contentColor = TextPrimary
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            icon = {
+                                Icon(
+                                    icons[index],
+                                    contentDescription = title
+                                )
+                            },
+                            label = {
+                                Text(
+                                    title,
+                                    fontSize = 8.sp,
+                                    maxLines = 1
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = PurplePrimary,
+                                selectedTextColor = PurplePrimary,
+                                indicatorColor = PurplePrimary.copy(alpha = 0.15f),
+                                unselectedIconColor = TextSecondary,
+                                unselectedTextColor = TextSecondary
                             )
-                        },
-                        label = {
-                            Text(
-                                title,
-                                fontSize = 8.sp,
-                                maxLines = 1
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = PurplePrimary,
-                            selectedTextColor = PurplePrimary,
-                            indicatorColor = PurplePrimary.copy(alpha = 0.15f),
-                            unselectedIconColor = TextSecondary,
-                            unselectedTextColor = TextSecondary
                         )
-                    )
+                    }
                 }
             }
         }
@@ -173,33 +167,52 @@ fun LifeOSApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .background(NavyBackground)
+                .padding(if (isSearchOpen) PaddingValues(0.dp) else padding)
         ) {
 
-            when (selectedTab) {
-                0 -> HomeScreen(taskViewModel)
-                1 -> PlannerScreen()
-                2 -> TasksScreen(taskViewModel)
-                3 -> NotesScreen(noteViewModel)
-                4 -> GoalsScreen(goalViewModel)
-                5 -> RemindersScreen(reminderViewModel)
-                6 -> FocusScreen(focusSessionViewModel)
-                7 -> ExpensesScreen(expenseViewModel)
-
-                8 -> InsightsScreen(
+            if (isSearchOpen) {
+                GlobalSearchScreen(
                     taskViewModel = taskViewModel,
+                    noteViewModel = noteViewModel,
                     goalViewModel = goalViewModel,
-                    focusSessionViewModel = focusSessionViewModel
+                    reminderViewModel = reminderViewModel,
+                    expenseViewModel = expenseViewModel,
+                    onBack = { isSearchOpen = false }
                 )
+            } else {
+                when (selectedTab) {
+                    0 -> HomeScreen(
+                        viewModel = taskViewModel,
+                        onSearchClick = { isSearchOpen = true }
+                    )
 
-                9 -> ProfileScreen()
+                    1 -> PlannerScreen()
+                    2 -> TasksScreen(taskViewModel)
+                    3 -> NotesScreen(noteViewModel)
+                    4 -> GoalsScreen(goalViewModel)
+                    5 -> RemindersScreen(reminderViewModel)
+                    6 -> FocusScreen(focusSessionViewModel)
+                    7 -> ExpensesScreen(expenseViewModel)
+
+                    8 -> InsightsScreen(
+                        taskViewModel = taskViewModel,
+                        goalViewModel = goalViewModel,
+                        focusSessionViewModel = focusSessionViewModel
+                    )
+
+                    9 -> ProfileScreen()
+                }
             }
         }
     }
 }
 
 @Composable
-fun HomeScreen(viewModel: TaskViewModel) {
+fun HomeScreen(
+    viewModel: TaskViewModel,
+    onSearchClick: () -> Unit
+) {
 
     val tasks by viewModel.allTasks.collectAsStateWithLifecycle()
 
@@ -255,18 +268,38 @@ fun HomeScreen(viewModel: TaskViewModel) {
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(PurplePrimary.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = "Profile",
-                        tint = PurplePrimary
-                    )
+                    IconButton(
+                        onClick = onSearchClick,
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(NavyCard)
+                    ) {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = PurplePrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(PurplePrimary.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = "Profile",
+                            tint = PurplePrimary
+                        )
+                    }
                 }
             }
         }
@@ -421,7 +454,6 @@ fun HomeScreen(viewModel: TaskViewModel) {
         }
 
         items(tasks.take(5), key = { it.id }) { task ->
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
