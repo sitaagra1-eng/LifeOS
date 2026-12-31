@@ -13,9 +13,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TaskEntity::class,
         NoteEntity::class,
         GoalEntity::class,
-        ReminderEntity::class
+        ReminderEntity::class,
+        FocusSessionEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class LifeOSDatabase : RoomDatabase() {
@@ -24,6 +25,7 @@ abstract class LifeOSDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun goalDao(): GoalDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun focusSessionDao(): FocusSessionDao
 
     companion object {
 
@@ -89,6 +91,25 @@ abstract class LifeOSDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS focus_sessions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        durationMinutes INTEGER NOT NULL,
+                        completedMinutes INTEGER NOT NULL,
+                        sessionType TEXT NOT NULL,
+                        isCompleted INTEGER NOT NULL,
+                        startedAt INTEGER NOT NULL,
+                        completedAt INTEGER
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): LifeOSDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -99,7 +120,8 @@ abstract class LifeOSDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_2,
                         MIGRATION_2_3,
-                        MIGRATION_3_4
+                        MIGRATION_3_4,
+                        MIGRATION_4_5
                     )
                     .build()
 
