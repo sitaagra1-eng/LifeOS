@@ -1,6 +1,7 @@
 
 package com.lifeos.app
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,18 +15,46 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
 fun ProfileScreen() {
-    var name by remember { mutableStateOf("LifeOS User") }
-    var notifications by remember { mutableStateOf(true) }
-    var haptics by remember { mutableStateOf(true) }
+
+    val context = LocalContext.current
+
+    val preferences = remember {
+        context.getSharedPreferences("lifeos_settings", Context.MODE_PRIVATE)
+    }
+
+    var name by remember {
+        mutableStateOf(
+            preferences.getString("profile_name", "LifeOS User")
+                ?: "LifeOS User"
+        )
+    }
+
+    var notifications by remember {
+        mutableStateOf(
+            preferences.getBoolean("notifications_enabled", true)
+        )
+    }
+
+    var haptics by remember {
+        mutableStateOf(
+            preferences.getBoolean("haptics_enabled", true)
+        )
+    }
+
     var showNameDialog by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showStorage by remember { mutableStateOf(false) }
+    var showBackupInfo by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -34,6 +63,7 @@ fun ProfileScreen() {
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+
         item {
             Text(
                 "YOUR SPACE",
@@ -41,13 +71,16 @@ fun ProfileScreen() {
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Spacer(Modifier.height(8.dp))
+
             Text(
                 "Profile",
                 color = TextPrimary,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Text(
                 "Personalise your LifeOS experience.",
                 color = TextSecondary,
@@ -61,7 +94,7 @@ fun ProfileScreen() {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
                     .background(
-                        androidx.compose.ui.graphics.Brush.linearGradient(
+                        Brush.linearGradient(
                             listOf(
                                 Color(0xFF38266F),
                                 Color(0xFF171B39)
@@ -71,6 +104,7 @@ fun ProfileScreen() {
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 Box(
                     modifier = Modifier
                         .size(62.dp)
@@ -95,6 +129,7 @@ fun ProfileScreen() {
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         "Your personal workspace",
                         color = Color.White.copy(alpha = 0.75f),
@@ -118,22 +153,35 @@ fun ProfileScreen() {
 
         item {
             SettingsCard {
+
                 SettingsSwitch(
                     icon = Icons.Default.Notifications,
                     title = "Notifications",
-                    subtitle = "Manage app notification preference",
+                    subtitle = "Notification preference",
                     checked = notifications,
-                    onCheckedChange = { notifications = it }
+                    onCheckedChange = {
+                        notifications = it
+                        preferences.edit()
+                            .putBoolean("notifications_enabled", it)
+                            .apply()
+                    }
                 )
 
-                HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
+                HorizontalDivider(
+                    color = TextSecondary.copy(alpha = 0.15f)
+                )
 
                 SettingsSwitch(
                     icon = Icons.Default.Vibration,
                     title = "Haptic feedback",
                     subtitle = "Touch feedback preference",
                     checked = haptics,
-                    onCheckedChange = { haptics = it }
+                    onCheckedChange = {
+                        haptics = it
+                        preferences.edit()
+                            .putBoolean("haptics_enabled", it)
+                            .apply()
+                    }
                 )
             }
         }
@@ -144,17 +192,24 @@ fun ProfileScreen() {
 
         item {
             SettingsCard {
+
                 SettingsRow(
-                    Icons.Default.DarkMode,
-                    "Theme",
-                    "Dark navy and purple"
-                ) {}
-                HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
+                    icon = Icons.Default.DarkMode,
+                    title = "Theme",
+                    subtitle = "Dark navy and purple",
+                    onClick = {}
+                )
+
+                HorizontalDivider(
+                    color = TextSecondary.copy(alpha = 0.15f)
+                )
+
                 SettingsRow(
-                    Icons.Default.Palette,
-                    "Accent colour",
-                    "Electric purple"
-                ) {}
+                    icon = Icons.Default.Palette,
+                    title = "Accent colour",
+                    subtitle = "Electric purple",
+                    onClick = {}
+                )
             }
         }
 
@@ -164,25 +219,35 @@ fun ProfileScreen() {
 
         item {
             SettingsCard {
+
                 SettingsRow(
-                    Icons.Default.Storage,
-                    "Local storage",
-                    "On-device data storage"
-                ) {}
-                HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
+                    icon = Icons.Default.Storage,
+                    title = "Local storage",
+                    subtitle = "Your data is stored on this device",
+                    onClick = { showStorage = true }
+                )
+
+                HorizontalDivider(
+                    color = TextSecondary.copy(alpha = 0.15f)
+                )
+
                 SettingsRow(
-                    Icons.Default.CloudUpload,
-                    "Backup & sync",
-                    "Coming in a future implementation"
-                ) {}
-                HorizontalDivider(color = TextSecondary.copy(alpha = 0.15f))
+                    icon = Icons.Default.CloudUpload,
+                    title = "Backup & sync",
+                    subtitle = "Backup feature not yet implemented",
+                    onClick = { showBackupInfo = true }
+                )
+
+                HorizontalDivider(
+                    color = TextSecondary.copy(alpha = 0.15f)
+                )
+
                 SettingsRow(
-                    Icons.Default.Info,
-                    "About LifeOS",
-                    "Version 2.0"
-                ) {
-                    showAbout = true
-                }
+                    icon = Icons.Default.Info,
+                    title = "About LifeOS",
+                    subtitle = "Version 2.0",
+                    onClick = { showAbout = true }
+                )
             }
         }
 
@@ -199,17 +264,32 @@ fun ProfileScreen() {
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
+
                 Spacer(Modifier.height(5.dp))
+
                 Text(
                     "Organise your life. Focus on what matters.",
                     color = TextSecondary,
                     fontSize = 11.sp
+                )
+
+                Spacer(Modifier.height(5.dp))
+
+                Text(
+                    "Version 2.0",
+                    color = TextSecondary.copy(alpha = 0.6f),
+                    fontSize = 10.sp
                 )
             }
         }
     }
 
     if (showNameDialog) {
+
+        var editedName by remember(name) {
+            mutableStateOf(name)
+        }
+
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
             containerColor = NavyCard,
@@ -218,19 +298,34 @@ fun ProfileScreen() {
             },
             text = {
                 OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
+                    value = editedName,
+                    onValueChange = { editedName = it },
                     label = { Text("Display name") },
                     singleLine = true
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showNameDialog = false }) {
+                TextButton(
+                    onClick = {
+                        val newName = editedName.trim()
+
+                        if (newName.isNotEmpty()) {
+                            name = newName
+                            preferences.edit()
+                                .putString("profile_name", newName)
+                                .apply()
+                        }
+
+                        showNameDialog = false
+                    }
+                ) {
                     Text("Save", color = PurplePrimary)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showNameDialog = false }) {
+                TextButton(
+                    onClick = { showNameDialog = false }
+                ) {
                     Text("Cancel", color = TextSecondary)
                 }
             }
@@ -246,13 +341,63 @@ fun ProfileScreen() {
             },
             text = {
                 Text(
-                    "LifeOS 2.0\n\nA personal workspace for your tasks, " +
-                        "planning, goals and productivity.",
+                    "LifeOS 2.0\n\n" +
+                        "A personal productivity workspace for managing " +
+                        "tasks, planning, goals, reminders, focus sessions " +
+                        "and everyday activities.\n\n" +
+                        "Designed to help you organise your life and focus " +
+                        "on what matters.",
                     color = TextSecondary
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showAbout = false }) {
+                    Text("Close", color = PurplePrimary)
+                }
+            }
+        )
+    }
+
+    if (showStorage) {
+        AlertDialog(
+            onDismissRequest = { showStorage = false },
+            containerColor = NavyCard,
+            title = {
+                Text("Local storage", color = TextPrimary)
+            },
+            text = {
+                Text(
+                    "LifeOS currently stores app data locally on this device " +
+                        "using its Room database and app preferences.\n\n" +
+                        "Cloud synchronisation is not implemented yet.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showStorage = false }) {
+                    Text("Close", color = PurplePrimary)
+                }
+            }
+        )
+    }
+
+    if (showBackupInfo) {
+        AlertDialog(
+            onDismissRequest = { showBackupInfo = false },
+            containerColor = NavyCard,
+            title = {
+                Text("Backup & sync", color = TextPrimary)
+            },
+            text = {
+                Text(
+                    "Automatic backup and cloud synchronisation " +
+                        "are planned for a future version.\n\n" +
+                        "Your current data remains stored locally.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showBackupInfo = false }) {
                     Text("Close", color = PurplePrimary)
                 }
             }
@@ -271,7 +416,9 @@ private fun SettingsHeading(title: String) {
 }
 
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsCard(
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -284,7 +431,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun SettingsRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -302,11 +449,23 @@ private fun SettingsRow(
             tint = PurplePrimary,
             modifier = Modifier.size(23.dp)
         )
+
         Spacer(Modifier.width(14.dp))
+
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = TextSecondary, fontSize = 11.sp)
+            Text(
+                title,
+                color = TextPrimary,
+                fontWeight = FontWeight.Medium
+            )
+
+            Text(
+                subtitle,
+                color = TextSecondary,
+                fontSize = 11.sp
+            )
         }
+
         Icon(
             Icons.Default.ChevronRight,
             contentDescription = null,
@@ -317,7 +476,7 @@ private fun SettingsRow(
 
 @Composable
 private fun SettingsSwitch(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -335,11 +494,23 @@ private fun SettingsSwitch(
             tint = PurplePrimary,
             modifier = Modifier.size(23.dp)
         )
+
         Spacer(Modifier.width(14.dp))
+
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = TextSecondary, fontSize = 11.sp)
+            Text(
+                title,
+                color = TextPrimary,
+                fontWeight = FontWeight.Medium
+            )
+
+            Text(
+                subtitle,
+                color = TextSecondary,
+                fontSize = 11.sp
+            )
         }
+
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange
