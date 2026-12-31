@@ -1,0 +1,145 @@
+
+package com.lifeos.app
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class FocusSessionViewModel(
+    private val repository: FocusSessionRepository
+) : ViewModel() {
+
+    val allSessions = repository.allSessions.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
+
+    val totalFocusMinutes = repository.totalFocusMinutes.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val completedSessionCount = repository.completedSessionCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    private val _secondsRemaining = MutableStateFlow(0)
+    val secondsRemaining = _secondsRemaining.asStateFlow()
+
+    private val _isRunning = MutableStateFlow(false)
+    val isRunning = _isRunning.asStateFlow()
+
+    private val _sessionTitle = MutableStateFlow("Focus Session")
+    val sessionTitle = _sessionTitle.asStateFlow()
+
+    private var selectedDuration = 0
+    private var selectedSessionType = "Focus"
+    private var sessionStartedAt = 0L
+    private var timerJob: Job? = null
+
+    fun startTimer(
+        title: String,
+        durationMinutes: Int,
+        sessionType: String = "Focus"
+    ) {
+        if (_isRunning.value || durationMinutes <= 0) return
+
+        if (sessionStartedAt == 0L) {
+            selectedDuration = durationMinutes
+            selectedSessionType = sessionType
+            sessionStartedAt = System.currentTimeMillis()
+            _sessionTitle.value = title
+            _secondsRemaining.value = durationMinutes * 60
+        }
+
+        if (_secondsRemaining.value <= 0) return
+
+        _isRunning.value = true
+
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (_secondsRemaining.value > 0) {
+                delay(1000)
+                _secondsRemaining.value =
+                    (_secondsRemaining.value - 1).coerceAtLeast(0)
+            }
+
+            _isRunning.value = false
+            saveCompletedSession()
+        }
+    }
+
+    fun pauseTimer() {
+        timerJob?.cancel()
+        timerJob = null
+        _isRunning.value = false
+    }
+
+    fun resetTimer() {
+        timerJob?.cancel()
+        timerJob = null
+        _isRunning.value = false
+        _secondsRemaining.value = 0
+        _sessionTitle.value = "Focus Session"
+        selectedDuration = 0
+        selectedSessionType = "Focus"
+        sessionStartedAt = 0L
+    }
+
+    private fun saveCompletedSession() {
+        val duration = selectedDuration
+        val title = _sessionTitle.value
+        val type = selectedSessionType
+        val startTime = sessionStartedAt
+
+        if (duration <= 0 || startTime == 0L) return
+
+        viewModelScope.launch {
+            repository.insert(
+                FocusSessionEntity(
+                    title = title,
+                    durationMinutes = duration,
+                    completedMinutes = duration,
+                    sessionType = type,
+                    isCompleted = true,
+                    startedAt = startTime,
+                    completedAt = System.currentTimeMillis()
+                )
+            )
+
+            resetTimer()
+        }
+    }
+
+    override fun onCleared() {
+        timerJob?.cancel()
+        super.onCleared()
+    }
+}
+
+class FocusSessionViewModelFactory(
+    private val repository: FocusSessionRepository
+) : ViewModelProvider.Factory {
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>
+    ): T {
+        if (modelClass.isAssignableFrom(FocusSessionViewModel::class.java)) {
+            return FocusSessionViewModel(repository) as T
+        }
+
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}
