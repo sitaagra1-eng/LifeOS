@@ -56,35 +56,27 @@ class FocusSessionViewModel(
         durationMinutes: Int,
         sessionType: String = "Focus"
     ) {
-
         if (_isRunning.value || durationMinutes <= 0) return
 
         if (sessionStartedAt == 0L) {
-
             selectedDuration = durationMinutes
             selectedSessionType = sessionType
-
             sessionStartedAt = System.currentTimeMillis()
-
             _sessionTitle.value = title
-
             _secondsRemaining.value = durationMinutes * 60
         }
 
         if (_secondsRemaining.value <= 0) return
 
-        endTimeMillis =
-            System.currentTimeMillis() +
-                (_secondsRemaining.value * 1000L)
+        endTimeMillis = System.currentTimeMillis() +
+            (_secondsRemaining.value * 1000L)
 
         _isRunning.value = true
 
         timerJob?.cancel()
 
         timerJob = viewModelScope.launch {
-
             while (_isRunning.value) {
-
                 val remainingMillis =
                     endTimeMillis - System.currentTimeMillis()
 
@@ -108,7 +100,6 @@ class FocusSessionViewModel(
     }
 
     fun pauseTimer() {
-
         if (!_isRunning.value) return
 
         val remainingMillis =
@@ -116,8 +107,7 @@ class FocusSessionViewModel(
                 .coerceAtLeast(0L)
 
         _secondsRemaining.value =
-            ((remainingMillis + 999) / 1000)
-                .toInt()
+            ((remainingMillis + 999) / 1000).toInt()
 
         timerJob?.cancel()
         timerJob = null
@@ -126,25 +116,21 @@ class FocusSessionViewModel(
     }
 
     fun resetTimer() {
-
         timerJob?.cancel()
         timerJob = null
 
         _isRunning.value = false
-
         _secondsRemaining.value = 0
 
         _sessionTitle.value = "Focus Session"
 
         selectedDuration = 0
         selectedSessionType = "Focus"
-
         sessionStartedAt = 0L
         endTimeMillis = 0L
     }
 
     private fun saveCompletedSession() {
-
         val duration = selectedDuration
         val title = _sessionTitle.value
         val type = selectedSessionType
@@ -153,7 +139,6 @@ class FocusSessionViewModel(
         if (duration <= 0 || startTime == 0L) return
 
         viewModelScope.launch {
-
             repository.insert(
                 FocusSessionEntity(
                     title = title,
@@ -167,6 +152,12 @@ class FocusSessionViewModel(
             )
 
             resetTimer()
+        }
+    }
+
+    fun deleteSession(session: FocusSessionEntity) {
+        viewModelScope.launch {
+            repository.delete(session)
         }
     }
 
@@ -184,7 +175,6 @@ class FocusSessionViewModelFactory(
     override fun <T : ViewModel> create(
         modelClass: Class<T>
     ): T {
-
         if (modelClass.isAssignableFrom(
                 FocusSessionViewModel::class.java
             )
