@@ -24,7 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun TasksScreen(
     viewModel: TaskViewModel,
-    initialSelectedId: Int? = null
+    initialSelectedId: Int? = null,
+    onInitialSelectionConsumed: () -> Unit = {}
 ) {
     val tasks by viewModel.allTasks.collectAsStateWithLifecycle()
 
@@ -37,14 +38,25 @@ fun TasksScreen(
     var priority by remember { mutableStateOf("Medium") }
     var dueDate by remember { mutableStateOf("Today") }
 
-    // Open the exact task selected from Global Search.
+    val currentSelectionCallback by rememberUpdatedState(
+        onInitialSelectionConsumed
+    )
+
     LaunchedEffect(initialSelectedId, tasks) {
         val id = initialSelectedId
+
         if (id != null && id >= 0) {
             val matchingTask = tasks.firstOrNull { it.id == id }
+
             if (matchingTask != null) {
                 editingTask = matchingTask
+                title = matchingTask.title
+                category = matchingTask.category
+                priority = matchingTask.priority
+                dueDate = matchingTask.dueDate
                 showDialog = true
+
+                currentSelectionCallback()
             }
         }
     }
@@ -52,7 +64,7 @@ fun TasksScreen(
     val completed = tasks.count { it.completed }
 
     val progress = if (tasks.isEmpty()) 0f
-        else completed.toFloat() / tasks.size
+    else completed.toFloat() / tasks.size
 
     val visibleTasks = tasks.filter {
         when (filter) {
