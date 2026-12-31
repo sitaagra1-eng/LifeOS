@@ -30,16 +30,36 @@ class TaskViewModel(
         emptyList()
     )
 
+    val totalTaskCount = repository.totalTaskCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val completedTaskCount = repository.completedTaskCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val pendingTaskCount = repository.pendingTaskCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
     fun addTask(
         title: String,
         category: String,
         priority: String,
         dueDate: String
     ) {
+        if (title.isBlank()) return
+
         viewModelScope.launch {
             repository.insert(
                 TaskEntity(
-                    title = title,
+                    title = title.trim(),
                     category = category,
                     priority = priority,
                     dueDate = dueDate
