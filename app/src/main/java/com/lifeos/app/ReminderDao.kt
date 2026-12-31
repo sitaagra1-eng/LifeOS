@@ -1,3 +1,4 @@
+
 package com.lifeos.app
 
 import androidx.room.*
@@ -9,20 +10,14 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders ORDER BY reminderTime ASC")
     fun getAllReminders(): Flow<List<ReminderEntity>>
 
-    @Query(
-        "SELECT * FROM reminders " +
-        "WHERE isCompleted = 0 ORDER BY reminderTime ASC"
-    )
+    @Query("SELECT * FROM reminders WHERE isCompleted = 0 ORDER BY reminderTime ASC")
     fun getActiveReminders(): Flow<List<ReminderEntity>>
 
-    @Query(
-        "SELECT * FROM reminders " +
-        "WHERE isCompleted = 1 ORDER BY reminderTime DESC"
-    )
+    @Query("SELECT * FROM reminders WHERE isCompleted = 1 ORDER BY reminderTime DESC")
     fun getCompletedReminders(): Flow<List<ReminderEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertReminder(reminder: ReminderEntity)
+    suspend fun insertReminder(reminder: ReminderEntity): Long
 
     @Update
     suspend fun updateReminder(reminder: ReminderEntity)
