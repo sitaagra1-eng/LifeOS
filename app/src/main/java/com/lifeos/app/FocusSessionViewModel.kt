@@ -7,8 +7,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,7 +45,10 @@ class FocusSessionViewModel(
 
     private var selectedDuration = 0
     private var selectedSessionType = "Focus"
+
     private var sessionStartedAt = 0L
+    private var endTimeMillis = 0L
+
     private var timerJob: Job? = null
 
     fun startTimer(
@@ -53,51 +56,95 @@ class FocusSessionViewModel(
         durationMinutes: Int,
         sessionType: String = "Focus"
     ) {
+
         if (_isRunning.value || durationMinutes <= 0) return
 
         if (sessionStartedAt == 0L) {
+
             selectedDuration = durationMinutes
             selectedSessionType = sessionType
+
             sessionStartedAt = System.currentTimeMillis()
+
             _sessionTitle.value = title
+
             _secondsRemaining.value = durationMinutes * 60
         }
 
         if (_secondsRemaining.value <= 0) return
 
+        endTimeMillis =
+            System.currentTimeMillis() +
+                (_secondsRemaining.value * 1000L)
+
         _isRunning.value = true
 
         timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            while (_secondsRemaining.value > 0) {
-                delay(1000)
-                _secondsRemaining.value =
-                    (_secondsRemaining.value - 1).coerceAtLeast(0)
-            }
 
-            _isRunning.value = false
-            saveCompletedSession()
+        timerJob = viewModelScope.launch {
+
+            while (_isRunning.value) {
+
+                val remainingMillis =
+                    endTimeMillis - System.currentTimeMillis()
+
+                val remainingSeconds =
+                    ((remainingMillis + 999) / 1000)
+                        .coerceAtLeast(0L)
+                        .toInt()
+
+                _secondsRemaining.value = remainingSeconds
+
+                if (remainingMillis <= 0) {
+                    _secondsRemaining.value = 0
+                    _isRunning.value = false
+                    saveCompletedSession()
+                    break
+                }
+
+                delay(200)
+            }
         }
     }
 
     fun pauseTimer() {
+
+        if (!_isRunning.value) return
+
+        val remainingMillis =
+            (endTimeMillis - System.currentTimeMillis())
+                .coerceAtLeast(0L)
+
+        _secondsRemaining.value =
+            ((remainingMillis + 999) / 1000)
+                .toInt()
+
         timerJob?.cancel()
         timerJob = null
+
         _isRunning.value = false
     }
 
     fun resetTimer() {
+
         timerJob?.cancel()
         timerJob = null
+
         _isRunning.value = false
+
         _secondsRemaining.value = 0
+
         _sessionTitle.value = "Focus Session"
+
         selectedDuration = 0
         selectedSessionType = "Focus"
+
         sessionStartedAt = 0L
+        endTimeMillis = 0L
     }
 
     private fun saveCompletedSession() {
+
         val duration = selectedDuration
         val title = _sessionTitle.value
         val type = selectedSessionType
@@ -106,6 +153,7 @@ class FocusSessionViewModel(
         if (duration <= 0 || startTime == 0L) return
 
         viewModelScope.launch {
+
             repository.insert(
                 FocusSessionEntity(
                     title = title,
@@ -136,7 +184,11 @@ class FocusSessionViewModelFactory(
     override fun <T : ViewModel> create(
         modelClass: Class<T>
     ): T {
-        if (modelClass.isAssignableFrom(FocusSessionViewModel::class.java)) {
+
+        if (modelClass.isAssignableFrom(
+                FocusSessionViewModel::class.java
+            )
+        ) {
             return FocusSessionViewModel(repository) as T
         }
 
