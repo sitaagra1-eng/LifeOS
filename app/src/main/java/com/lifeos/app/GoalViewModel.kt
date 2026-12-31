@@ -1,3 +1,4 @@
+
 package com.lifeos.app
 
 import androidx.lifecycle.ViewModel
@@ -29,6 +30,36 @@ class GoalViewModel(
         emptyList()
     )
 
+    val totalGoalCount = repository.totalGoalCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val completedGoalCount = repository.completedGoalCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val activeGoalCount = repository.activeGoalCount.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val totalGoalProgress = repository.totalGoalProgress.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    val totalGoalTarget = repository.totalGoalTarget.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
     fun addGoal(
         title: String,
         description: String,
@@ -36,11 +67,13 @@ class GoalViewModel(
         frequency: String,
         targetCount: Int
     ) {
+        if (title.isBlank() || targetCount <= 0) return
+
         viewModelScope.launch {
             repository.insert(
                 GoalEntity(
-                    title = title,
-                    description = description,
+                    title = title.trim(),
+                    description = description.trim(),
                     category = category,
                     frequency = frequency,
                     targetCount = targetCount
@@ -62,6 +95,8 @@ class GoalViewModel(
     }
 
     fun completeGoal(goal: GoalEntity) {
+        if (goal.isCompleted) return
+
         viewModelScope.launch {
             val newCount = (goal.completedCount + 1)
                 .coerceAtMost(goal.targetCount)
@@ -87,6 +122,7 @@ class GoalViewModelFactory(
         if (modelClass.isAssignableFrom(GoalViewModel::class.java)) {
             return GoalViewModel(repository) as T
         }
+
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
