@@ -4,6 +4,7 @@ package com.lifeos.app
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,9 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -25,17 +26,32 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun RemindersScreen(viewModel: ReminderViewModel) {
-
+fun RemindersScreen(
+    viewModel: ReminderViewModel,
+    initialSelectedId: Int? = null
+) {
     NotificationPermissionRequester()
 
     val reminders by viewModel.allReminders.collectAsStateWithLifecycle()
 
     var showDialog by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("All") }
+    var editingReminder by remember { mutableStateOf<ReminderEntity?>(null) }
 
     val exactAlarmPermission = remember {
         mutableStateOf(viewModel.hasExactAlarmPermission())
+    }
+
+    LaunchedEffect(initialSelectedId, reminders) {
+        val id = initialSelectedId
+        if (id != null && id >= 0) {
+            val matchingReminder = reminders.firstOrNull { it.id == id }
+
+            if (matchingReminder != null) {
+                editingReminder = matchingReminder
+                showDialog = true
+            }
+        }
     }
 
     val filteredReminders = when (selectedFilter) {
@@ -50,7 +66,6 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
             .background(NavyBackground)
             .padding(20.dp)
     ) {
-
         Text(
             "Reminders",
             color = TextPrimary,
@@ -75,17 +90,12 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    Icons.Default.Alarm,
-                    contentDescription = null
-                )
+                Icon(Icons.Default.Alarm, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Enable Precise Reminders")
             }
         } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
@@ -120,7 +130,12 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
                 )
             }
 
-            Button(onClick = { showDialog = true }) {
+            Button(
+                onClick = {
+                    editingReminder = null
+                    showDialog = true
+                }
+            ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
                 Text("New")
@@ -159,9 +174,13 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filteredReminders, key = { it.id }) { reminder ->
-
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                editingReminder = reminder
+                                showDialog = true
+                            },
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = NavyCard
@@ -251,17 +270,37 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
     }
 
     if (showDialog) {
-        NewReminderDialog(
-            onDismiss = { showDialog = false },
-            onSave = { title, description, time, repeat, category ->
-                viewModel.addReminder(
-                    title,
-                    description,
-                    time,
-                    repeat,
-                    category
-                )
+        ReminderEditorDialog(
+            reminder = editingReminder,
+            onDismiss = {
                 showDialog = false
+                editingReminder = null
+            },
+            onSave = { title, description, time, repeat, category ->
+                val existing = editingReminder
+
+                if (existing == null) {
+                    viewModel.addReminder(
+                        title,
+                        description,
+                        time,
+                        repeat,
+                        category
+                    )
+                } else {
+                    viewModel.updateReminder(
+                        existing.copy(
+                            title = title,
+                            description = description,
+                            reminderTime = time,
+                            repeatType = repeat,
+                            category = category
+                        )
+                    )
+                }
+
+                showDialog = false
+                editingReminder = null
             }
         )
     }
@@ -269,19 +308,36 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NewReminderDialog(
+private fun ReminderEditorDialog(
+    reminder: ReminderEntity?,
     onDismiss: () -> Unit,
     onSave: (String, String, Long, String, String) -> Unit
 ) {
+    var title by remember(reminder?.id) {
+        mutableStateOf(reminder?.title ?: "")
+    }
 
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Personal") }
-    var repeat by remember { mutableStateOf("Never") }
+    var description by remember(reminder?.id) {
+        mutableStateOf(reminder?.description ?: "")
+    }
+
+    var category by remember(reminder?.id) {
+        mutableStateOf(reminder?.category ?: "Personal")
+    }
+
+    var repeat by remember(reminder?.id) {
+        mutableStateOf(reminder?.repeatType ?: "Never")
+    }
+
     var repeatExpanded by remember { mutableStateOf(false) }
 
-    var selectedTime by remember { mutableLongStateOf(0L) }
-    var timeSelected by remember { mutableStateOf(false) }
+    var selectedTime by remember(reminder?.id) {
+        mutableLongStateOf(reminder?.reminderTime ?: 0L)
+    }
+
+    var timeSelected by remember(reminder?.id) {
+        mutableStateOf(reminder != null)
+    }
 
     val repeatOptions = listOf(
         "Never",
@@ -295,10 +351,16 @@ private fun NewReminderDialog(
     fun openDatePicker() {
         val calendar = Calendar.getInstance()
 
+        if (timeSelected) {
+            calendar.timeInMillis = selectedTime
+        }
+
         DatePickerDialog(
             context,
             { _, year, month, day ->
-                calendar.set(year, month, day)
+                calendar.set(Calendar.YEAR, year)
+                calendar.set(Calendar.MONTH, month)
+                calendar.set(Calendar.DAY_OF_MONTH, day)
 
                 TimePickerDialog(
                     context,
@@ -324,12 +386,14 @@ private fun NewReminderDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Reminder") },
+        title = {
+            Text(
+                if (reminder == null) "New Reminder" else "Edit Reminder",
+                color = TextPrimary
+            )
+        },
         text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -445,12 +509,15 @@ private fun NewReminderDialog(
                     )
                 }
             ) {
-                Text("Save")
+                Text(
+                    if (reminder == null) "Save" else "Update",
+                    color = PurplePrimary
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = TextSecondary)
             }
         }
     )
