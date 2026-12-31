@@ -3,7 +3,6 @@ package com.lifeos.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -22,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun FocusScreen(viewModel: FocusSessionViewModel) {
 
+    var showHistory by remember { mutableStateOf(false) }
+
     val secondsRemaining by viewModel.secondsRemaining.collectAsStateWithLifecycle()
     val isRunning by viewModel.isRunning.collectAsStateWithLifecycle()
     val totalFocusMinutes by viewModel.totalFocusMinutes.collectAsStateWithLifecycle()
@@ -31,7 +32,29 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
     var selectedDuration by remember { mutableIntStateOf(25) }
     var sessionTitle by remember { mutableStateOf("Deep Work") }
 
+    if (showHistory) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(NavyBackground)
+        ) {
+            TextButton(
+                onClick = { showHistory = false },
+                modifier = Modifier.padding(start = 12.dp, top = 8.dp)
+            ) {
+                Text(
+                    "← Back to Focus",
+                    color = PurplePrimary
+                )
+            }
+
+            FocusHistoryScreen(viewModel)
+        }
+        return
+    }
+
     val totalSeconds = selectedDuration * 60
+
     val progress = if (totalSeconds > 0) {
         (totalSeconds - secondsRemaining).toFloat() / totalSeconds
     } else {
@@ -70,7 +93,16 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
             fontSize = 14.sp
         )
 
-        Spacer(modifier = Modifier.height(28.dp))
+        TextButton(
+            onClick = { showHistory = true }
+        ) {
+            Text(
+                "View Focus History →",
+                color = PurplePrimary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Row(
             modifier = Modifier
@@ -109,10 +141,10 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
         Box(
-            modifier = Modifier.size(260.dp),
+            modifier = Modifier.size(250.dp),
             contentAlignment = Alignment.Center
         ) {
 
@@ -148,7 +180,7 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
                 Text(
                     text = "%02d:%02d".format(minutes, seconds),
                     color = TextPrimary,
-                    fontSize = 48.sp,
+                    fontSize = 46.sp,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -162,7 +194,7 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
             }
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         OutlinedTextField(
             value = sessionTitle,
@@ -174,7 +206,7 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
             shape = RoundedCornerShape(14.dp)
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -230,7 +262,7 @@ fun FocusScreen(viewModel: FocusSessionViewModel) {
             }
         }
 
-        Spacer(modifier = Modifier.height(30.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = "YOUR FOCUS STATISTICS",
