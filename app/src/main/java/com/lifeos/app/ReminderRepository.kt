@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 class ReminderRepository(
     private val reminderDao: ReminderDao
 ) {
-
     val allReminders: Flow<List<ReminderEntity>> =
         reminderDao.getAllReminders()
 
@@ -15,6 +14,14 @@ class ReminderRepository(
 
     val completedReminders: Flow<List<ReminderEntity>> =
         reminderDao.getCompletedReminders()
+
+    suspend fun getById(id: Int): ReminderEntity? {
+        return reminderDao.getReminderById(id)
+    }
+
+    suspend fun updateReminderTime(id: Int, newTime: Long) {
+        reminderDao.updateReminderTime(id, newTime)
+    }
 
     suspend fun insert(reminder: ReminderEntity): Long {
         return reminderDao.insertReminder(reminder)
