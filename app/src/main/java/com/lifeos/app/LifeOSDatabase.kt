@@ -14,9 +14,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NoteEntity::class,
         GoalEntity::class,
         ReminderEntity::class,
-        FocusSessionEntity::class
+        FocusSessionEntity::class,
+        ExpenseEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class LifeOSDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class LifeOSDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun reminderDao(): ReminderDao
     abstract fun focusSessionDao(): FocusSessionDao
+    abstract fun expenseDao(): ExpenseDao
 
     companion object {
 
@@ -110,8 +112,29 @@ abstract class LifeOSDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS expenses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        type TEXT NOT NULL,
+                        amountPaise INTEGER NOT NULL,
+                        category TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        transactionDate INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): LifeOSDatabase {
             return INSTANCE ?: synchronized(this) {
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     LifeOSDatabase::class.java,
@@ -121,7 +144,8 @@ abstract class LifeOSDatabase : RoomDatabase() {
                         MIGRATION_1_2,
                         MIGRATION_2_3,
                         MIGRATION_3_4,
-                        MIGRATION_4_5
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
                     )
                     .build()
 
