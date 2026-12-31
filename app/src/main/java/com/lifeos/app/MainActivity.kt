@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var taskViewModel: TaskViewModel
     private lateinit var noteViewModel: NoteViewModel
     private lateinit var goalViewModel: GoalViewModel
+    private lateinit var reminderViewModel: ReminderViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
         val taskRepository = TaskRepository(database.taskDao())
         val noteRepository = NoteRepository(database.noteDao())
         val goalRepository = GoalRepository(database.goalDao())
+        val reminderRepository = ReminderRepository(database.reminderDao())
 
         taskViewModel = ViewModelProvider(
             this,
@@ -56,12 +58,18 @@ class MainActivity : ComponentActivity() {
             GoalViewModelFactory(goalRepository)
         )[GoalViewModel::class.java]
 
+        reminderViewModel = ViewModelProvider(
+            this,
+            ReminderViewModelFactory(reminderRepository)
+        )[ReminderViewModel::class.java]
+
         setContent {
             LifeOSTheme {
                 LifeOSApp(
                     taskViewModel,
                     noteViewModel,
-                    goalViewModel
+                    goalViewModel,
+                    reminderViewModel
                 )
             }
         }
@@ -72,7 +80,8 @@ class MainActivity : ComponentActivity() {
 fun LifeOSApp(
     taskViewModel: TaskViewModel,
     noteViewModel: NoteViewModel,
-    goalViewModel: GoalViewModel
+    goalViewModel: GoalViewModel,
+    reminderViewModel: ReminderViewModel
 ) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -83,6 +92,7 @@ fun LifeOSApp(
         "Tasks",
         "Notes",
         "Goals",
+        "Reminders",
         "Insights",
         "Profile"
     )
@@ -93,6 +103,7 @@ fun LifeOSApp(
         Icons.Default.CheckCircle,
         Icons.Default.Description,
         Icons.Default.Flag,
+        Icons.Default.Notifications,
         Icons.Default.BarChart,
         Icons.Default.Person
     )
@@ -141,8 +152,9 @@ fun LifeOSApp(
                 2 -> TasksScreen(taskViewModel)
                 3 -> NotesScreen(noteViewModel)
                 4 -> GoalsScreen(goalViewModel)
-                5 -> InsightsScreen()
-                6 -> ProfileScreen()
+                5 -> RemindersScreen(reminderViewModel)
+                6 -> InsightsScreen()
+                7 -> ProfileScreen()
             }
         }
     }
