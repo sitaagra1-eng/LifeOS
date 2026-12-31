@@ -70,7 +70,15 @@ class TaskViewModel(
 
     fun updateTask(task: TaskEntity) {
         viewModelScope.launch {
-            repository.update(task)
+            val updatedTask = task.copy(
+                completedAt = if (task.completed) {
+                    task.completedAt ?: System.currentTimeMillis()
+                } else {
+                    null
+                }
+            )
+
+            repository.update(updatedTask)
         }
     }
 
@@ -85,7 +93,9 @@ class TaskViewModelFactory(
     private val repository: TaskRepository
 ) : ViewModelProvider.Factory {
 
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>
+    ): T {
         if (modelClass.isAssignableFrom(TaskViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return TaskViewModel(repository) as T
