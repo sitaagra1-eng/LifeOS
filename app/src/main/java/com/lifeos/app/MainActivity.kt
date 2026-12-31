@@ -286,11 +286,11 @@ fun HomeScreen() {
             ) {
                 Checkbox(
                     checked = task.completed,
-                    onCheckedChange = {
-                        tasks = tasks.toMutableList().also {
-                            it[index] = task.copy(completed = it)
-                        }
-                    },
+                    onCheckedChange = { checked ->
+    tasks = tasks.toMutableList().also { updatedTasks ->
+        updatedTasks[index] = task.copy(completed = checked)
+    }
+},
                     colors = CheckboxDefaults.colors(
                         checkedColor = PurplePrimary,
                         uncheckedColor = TextSecondary
