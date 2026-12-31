@@ -25,14 +25,29 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun NotesScreen(viewModel: NoteViewModel) {
-
+fun NotesScreen(
+    viewModel: NoteViewModel,
+    initialSelectedId: Int? = null
+) {
     val notes by viewModel.allNotes.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var showFavorites by remember { mutableStateOf(false) }
     var showDialog by remember { mutableStateOf(false) }
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
+
+    // Automatically open the selected search result.
+    LaunchedEffect(initialSelectedId, notes) {
+        val id = initialSelectedId
+        if (id != null && id >= 0) {
+            val matchingNote = notes.firstOrNull { it.id == id }
+
+            if (matchingNote != null) {
+                editingNote = matchingNote
+                showDialog = true
+            }
+        }
+    }
 
     val filteredNotes = notes.filter { note ->
         (note.title.contains(searchQuery, true) ||
@@ -47,7 +62,6 @@ fun NotesScreen(viewModel: NoteViewModel) {
             .background(NavyBackground)
             .padding(20.dp)
     ) {
-
         Text(
             "NOTES & JOURNAL",
             color = PurplePrimary,
@@ -160,7 +174,6 @@ fun NotesScreen(viewModel: NoteViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filteredNotes, key = { it.id }) { note ->
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -271,7 +284,6 @@ private fun NoteEditorDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, String) -> Unit
 ) {
-
     var title by remember(note?.id) {
         mutableStateOf(note?.title ?: "")
     }
