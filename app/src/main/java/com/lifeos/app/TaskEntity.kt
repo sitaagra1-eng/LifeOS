@@ -19,5 +19,7 @@ data class TaskEntity(
 
     val completed: Boolean = false,
 
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+
+    val completedAt: Long? = null
 )
