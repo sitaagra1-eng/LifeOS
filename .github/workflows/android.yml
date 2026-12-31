@@ -33,7 +33,13 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
-
+      - name: Validate Android Manifest
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("app/src/main/AndroidManifest.xml")
+          print("AndroidManifest.xml is valid")
+          PY
       - name: Build APK
         run: gradle assembleDebug --stacktrace --info
 
