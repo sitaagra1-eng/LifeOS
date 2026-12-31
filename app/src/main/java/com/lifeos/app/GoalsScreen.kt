@@ -1,6 +1,8 @@
+
 package com.lifeos.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,17 +16,33 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun GoalsScreen(viewModel: GoalViewModel) {
-
+fun GoalsScreen(
+    viewModel: GoalViewModel,
+    initialSelectedId: Int? = null
+) {
     val goals by viewModel.allGoals.collectAsStateWithLifecycle()
 
     var showDialog by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("All") }
+    var editingGoal by remember { mutableStateOf<GoalEntity?>(null) }
+
+    LaunchedEffect(initialSelectedId, goals) {
+        val id = initialSelectedId
+        if (id != null && id >= 0) {
+            val matchingGoal = goals.firstOrNull { it.id == id }
+
+            if (matchingGoal != null) {
+                editingGoal = matchingGoal
+                showDialog = true
+            }
+        }
+    }
 
     val filteredGoals = when (selectedFilter) {
         "Active" -> goals.filter { !it.isCompleted }
@@ -38,11 +56,11 @@ fun GoalsScreen(viewModel: GoalViewModel) {
             .background(NavyBackground)
             .padding(20.dp)
     ) {
-
         Text(
             text = "Goals & Habits",
             color = TextPrimary,
-            fontSize = 27.sp
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -62,6 +80,7 @@ fun GoalsScreen(viewModel: GoalViewModel) {
         ) {
             Column {
                 Text("Your Goals", color = TextPrimary, fontSize = 19.sp)
+
                 Text(
                     "${goals.count { it.isCompleted }} of ${goals.size} completed",
                     color = TextSecondary,
@@ -69,7 +88,12 @@ fun GoalsScreen(viewModel: GoalViewModel) {
                 )
             }
 
-            Button(onClick = { showDialog = true }) {
+            Button(
+                onClick = {
+                    editingGoal = null
+                    showDialog = true
+                }
+            ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.width(5.dp))
                 Text("New Goal")
@@ -108,9 +132,13 @@ fun GoalsScreen(viewModel: GoalViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filteredGoals, key = { it.id }) { goal ->
-
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                editingGoal = goal
+                                showDialog = true
+                            },
                         colors = CardDefaults.cardColors(
                             containerColor = NavyCard
                         ),
@@ -119,7 +147,6 @@ fun GoalsScreen(viewModel: GoalViewModel) {
                         Column(
                             modifier = Modifier.padding(16.dp)
                         ) {
-
                             Row(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -127,7 +154,8 @@ fun GoalsScreen(viewModel: GoalViewModel) {
                                     Text(
                                         goal.title,
                                         color = TextPrimary,
-                                        fontSize = 17.sp
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     )
 
                                     Text(
@@ -152,6 +180,7 @@ fun GoalsScreen(viewModel: GoalViewModel) {
 
                             if (goal.description.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
+
                                 Text(
                                     goal.description,
                                     color = TextSecondary,
@@ -164,9 +193,13 @@ fun GoalsScreen(viewModel: GoalViewModel) {
                             LinearProgressIndicator(
                                 progress = {
                                     if (goal.targetCount > 0) {
-                                        goal.completedCount.toFloat() /
-                                            goal.targetCount.toFloat()
-                                    } else 0f
+                                        (
+                                            goal.completedCount.toFloat() /
+                                                goal.targetCount.toFloat()
+                                            ).coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -189,12 +222,15 @@ fun GoalsScreen(viewModel: GoalViewModel) {
                                 )
 
                                 if (goal.isCompleted) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             Icons.Default.CheckCircle,
                                             contentDescription = null,
                                             tint = SuccessGreen
                                         )
+
                                         Text(
                                             "Completed",
                                             color = SuccessGreen,
@@ -219,39 +255,81 @@ fun GoalsScreen(viewModel: GoalViewModel) {
     }
 
     if (showDialog) {
-        NewGoalDialog(
-            onDismiss = { showDialog = false },
-            onSave = { title, description, category, frequency, target ->
-                viewModel.addGoal(
-                    title,
-                    description,
-                    category,
-                    frequency,
-                    target
-                )
+        GoalEditorDialog(
+            goal = editingGoal,
+            onDismiss = {
                 showDialog = false
+                editingGoal = null
+            },
+            onSave = { title, description, category, frequency, target ->
+                val existing = editingGoal
+
+                if (existing == null) {
+                    viewModel.addGoal(
+                        title,
+                        description,
+                        category,
+                        frequency,
+                        target
+                    )
+                } else {
+                    viewModel.updateGoal(
+                        existing.copy(
+                            title = title,
+                            description = description,
+                            category = category,
+                            frequency = frequency,
+                            targetCount = target,
+                            completedCount = existing.completedCount.coerceAtMost(target),
+                            isCompleted = existing.completedCount >= target
+                        )
+                    )
+                }
+
+                showDialog = false
+                editingGoal = null
             }
         )
     }
 }
 
 @Composable
-private fun NewGoalDialog(
+private fun GoalEditorDialog(
+    goal: GoalEntity?,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String, Int) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Personal") }
-    var frequency by remember { mutableStateOf("Daily") }
-    var target by remember { mutableStateOf("1") }
+    var title by remember(goal?.id) {
+        mutableStateOf(goal?.title ?: "")
+    }
+
+    var description by remember(goal?.id) {
+        mutableStateOf(goal?.description ?: "")
+    }
+
+    var category by remember(goal?.id) {
+        mutableStateOf(goal?.category ?: "Personal")
+    }
+
+    var frequency by remember(goal?.id) {
+        mutableStateOf(goal?.frequency ?: "Daily")
+    }
+
+    var target by remember(goal?.id) {
+        mutableStateOf((goal?.targetCount ?: 1).toString())
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Create New Goal") },
+        containerColor = NavyCard,
+        title = {
+            Text(
+                if (goal == null) "Create New Goal" else "Edit Goal",
+                color = TextPrimary
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -281,7 +359,9 @@ private fun NewGoalDialog(
 
                 OutlinedTextField(
                     value = target,
-                    onValueChange = { target = it.filter { char -> char.isDigit() } },
+                    onValueChange = {
+                        target = it.filter { char -> char.isDigit() }
+                    },
                     label = { Text("Target count") },
                     singleLine = true
                 )
@@ -301,12 +381,15 @@ private fun NewGoalDialog(
                     )
                 }
             ) {
-                Text("Save Goal")
+                Text(
+                    if (goal == null) "Save Goal" else "Update Goal",
+                    color = PurplePrimary
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = TextSecondary)
             }
         }
     )
