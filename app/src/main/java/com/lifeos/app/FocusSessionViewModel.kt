@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +18,18 @@ class FocusSessionViewModel(
 ) : ViewModel() {
 
     val allSessions = repository.allSessions.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
+
+    val completedSessions = repository.completedSessions.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
+
+    val incompleteSessions = repository.incompleteSessions.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         emptyList()
@@ -34,11 +47,27 @@ class FocusSessionViewModel(
         0
     )
 
-    val completedFocusSessions = allSessions.stateIn(
+    val completedBreakCount = repository.completedBreakCount.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
-        emptyList()
+        0
     )
+
+    val totalBreakMinutes = repository.totalBreakMinutes.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        0
+    )
+
+    fun getFocusMinutesBetween(
+        startTime: Long,
+        endTime: Long
+    ): Flow<Int> {
+        return repository.getFocusMinutesBetween(
+            startTime,
+            endTime
+        )
+    }
 
     private val _secondsRemaining = MutableStateFlow(0)
     val secondsRemaining = _secondsRemaining.asStateFlow()
