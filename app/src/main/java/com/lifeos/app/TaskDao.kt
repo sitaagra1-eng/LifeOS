@@ -18,7 +18,7 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE completed = 0 ORDER BY createdAt DESC")
     fun getPendingTasks(): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE completed = 1 ORDER BY createdAt DESC")
+    @Query("SELECT * FROM tasks WHERE completed = 1 ORDER BY completedAt DESC")
     fun getCompletedTasks(): Flow<List<TaskEntity>>
 
     @Query("SELECT COUNT(*) FROM tasks")
@@ -33,8 +33,8 @@ interface TaskDao {
     @Query("""
         SELECT COUNT(*) FROM tasks
         WHERE completed = 1
-        AND createdAt >= :startTime
-        AND createdAt < :endTime
+        AND completedAt >= :startTime
+        AND completedAt < :endTime
     """)
     fun getCompletedTasksBetween(
         startTime: Long,
