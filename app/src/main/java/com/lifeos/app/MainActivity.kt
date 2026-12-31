@@ -96,7 +96,6 @@ fun LifeOSApp(
     var selectedTab by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
 
-    // Exact search result selection is retained for the next screen integration.
     var selectedRecordCategory by remember { mutableStateOf("") }
     var selectedRecordId by remember { mutableIntStateOf(-1) }
 
@@ -137,7 +136,23 @@ fun LifeOSApp(
                     tabNames.forEachIndexed { index, name ->
                         NavigationBarItem(
                             selected = selectedTab == index,
-                            onClick = { selectedTab = index },
+                            onClick = {
+                                selectedTab = index
+
+                                val targetTab = when (selectedRecordCategory) {
+                                    "Tasks" -> 2
+                                    "Notes" -> 3
+                                    "Goals" -> 4
+                                    "Reminders" -> 5
+                                    "Money" -> 7
+                                    else -> -1
+                                }
+
+                                if (index != targetTab) {
+                                    selectedRecordCategory = ""
+                                    selectedRecordId = -1
+                                }
+                            },
                             icon = {
                                 Icon(
                                     imageVector = tabIcons[index],
@@ -145,10 +160,7 @@ fun LifeOSApp(
                                 )
                             },
                             label = {
-                                Text(
-                                    name,
-                                    fontSize = 9.sp
-                                )
+                                Text(name, fontSize = 9.sp)
                             },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = PurplePrimary,
@@ -168,21 +180,30 @@ fun LifeOSApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    if (isSearchOpen) PaddingValues(0.dp) else padding
+                    if (isSearchOpen) {
+                        PaddingValues(0.dp)
+                    } else {
+                        padding
+                    }
                 )
                 .background(NavyBackground)
         ) {
+
             if (isSearchOpen) {
+
                 GlobalSearchScreen(
                     taskViewModel = taskViewModel,
                     noteViewModel = noteViewModel,
                     goalViewModel = goalViewModel,
                     reminderViewModel = reminderViewModel,
                     expenseViewModel = expenseViewModel,
+
                     onBack = {
                         isSearchOpen = false
                     },
+
                     onResultClick = { category, id ->
+
                         selectedRecordCategory = category
                         selectedRecordId = id
 
@@ -198,8 +219,11 @@ fun LifeOSApp(
                         isSearchOpen = false
                     }
                 )
+
             } else {
+
                 when (selectedTab) {
+
                     0 -> HomeScreen(
                         viewModel = taskViewModel,
                         onSearchClick = {
@@ -210,19 +234,31 @@ fun LifeOSApp(
                     1 -> PlannerScreen()
 
                     2 -> TasksScreen(
-                        viewModel = taskViewModel
+                        viewModel = taskViewModel,
+                        initialSelectedId = selectedRecordId.takeIf {
+                            selectedRecordCategory == "Tasks"
+                        }
                     )
 
                     3 -> NotesScreen(
-                        viewModel = noteViewModel
+                        viewModel = noteViewModel,
+                        initialSelectedId = selectedRecordId.takeIf {
+                            selectedRecordCategory == "Notes"
+                        }
                     )
 
                     4 -> GoalsScreen(
-                        viewModel = goalViewModel
+                        viewModel = goalViewModel,
+                        initialSelectedId = selectedRecordId.takeIf {
+                            selectedRecordCategory == "Goals"
+                        }
                     )
 
                     5 -> RemindersScreen(
-                        viewModel = reminderViewModel
+                        viewModel = reminderViewModel,
+                        initialSelectedId = selectedRecordId.takeIf {
+                            selectedRecordCategory == "Reminders"
+                        }
                     )
 
                     6 -> FocusScreen(
@@ -230,7 +266,10 @@ fun LifeOSApp(
                     )
 
                     7 -> ExpensesScreen(
-                        viewModel = expenseViewModel
+                        viewModel = expenseViewModel,
+                        initialSelectedId = selectedRecordId.takeIf {
+                            selectedRecordCategory == "Money"
+                        }
                     )
 
                     8 -> InsightsScreen(
@@ -269,6 +308,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -431,9 +471,7 @@ fun HomeScreen(
 
                     Spacer(Modifier.width(12.dp))
 
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             task.title,
                             color = if (task.completed) {
@@ -462,9 +500,7 @@ fun HomeScreen(
                     .background(NavyCard)
                     .padding(18.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
