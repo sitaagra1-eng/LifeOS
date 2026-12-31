@@ -31,7 +31,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val database = LifeOSDatabase.getDatabase(applicationContext)
-
         val repository = TaskRepository(database.taskDao())
 
         taskViewModel = ViewModelProvider(
@@ -41,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LifeOSTheme {
-                LifeOSApp()
+                LifeOSApp(taskViewModel)
             }
         }
     }
@@ -54,7 +53,7 @@ private data class LifeTask(
 )
 
 @Composable
-fun LifeOSApp() {
+fun LifeOSApp(taskViewModel: TaskViewModel) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -114,15 +113,10 @@ fun LifeOSApp() {
         ) {
 
             when (selectedTab) {
-
                 0 -> HomeScreen()
-
                 1 -> PlannerScreen()
-
-                2 -> TasksScreen()
-
+                2 -> TasksScreen(taskViewModel)
                 3 -> InsightsScreen()
-
                 4 -> ProfileScreen()
             }
         }
@@ -144,8 +138,7 @@ fun HomeScreen() {
 
     val completed = tasks.count { it.completed }
 
-    val progress =
-        if (tasks.isEmpty()) 0f
+    val progress = if (tasks.isEmpty()) 0f
         else completed.toFloat() / tasks.size
 
     LazyColumn(
@@ -196,9 +189,7 @@ fun HomeScreen() {
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(
-                            PurplePrimary.copy(alpha = 0.18f)
-                        ),
+                        .background(PurplePrimary.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
 
@@ -352,11 +343,8 @@ fun HomeScreen() {
                 Checkbox(
                     checked = task.completed,
                     onCheckedChange = { checked ->
-
                         tasks = tasks.toMutableList().also {
-                            it[index] = task.copy(
-                                completed = checked
-                            )
+                            it[index] = task.copy(completed = checked)
                         }
                     },
                     colors = CheckboxDefaults.colors(
@@ -385,7 +373,6 @@ fun HomeScreen() {
                 }
 
                 if (task.completed) {
-
                     Icon(
                         Icons.Default.CheckCircle,
                         contentDescription = "Completed",
