@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -18,7 +19,9 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,12 +49,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class LifeTask(
-    val title: String,
-    val time: String,
-    var completed: Boolean = false
-)
-
 @Composable
 fun LifeOSApp(taskViewModel: TaskViewModel) {
 
@@ -72,7 +69,6 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
                 containerColor = NavySurface,
                 contentColor = TextPrimary
             ) {
-
                 val icons = listOf(
                     Icons.Default.Home,
                     Icons.Default.CalendarMonth,
@@ -82,7 +78,6 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
                 )
 
                 tabs.forEachIndexed { index, title ->
-
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
@@ -111,9 +106,8 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
-
             when (selectedTab) {
-                0 -> HomeScreen()
+                0 -> HomeScreen(taskViewModel)
                 1 -> PlannerScreen()
                 2 -> TasksScreen(taskViewModel)
                 3 -> InsightsScreen()
@@ -124,22 +118,23 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
 }
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(viewModel: TaskViewModel) {
 
-    var tasks by remember {
-        mutableStateOf(
-            listOf(
-                LifeTask("Review today's priorities", "09:00 AM"),
-                LifeTask("Study and focused work", "11:00 AM"),
-                LifeTask("Plan tomorrow", "08:00 PM")
-            )
-        )
-    }
+    val tasks by viewModel.allTasks.collectAsStateWithLifecycle()
 
     val completed = tasks.count { it.completed }
+    val remaining = tasks.size - completed
 
-    val progress = if (tasks.isEmpty()) 0f
-        else completed.toFloat() / tasks.size
+    val progress = if (tasks.isEmpty()) {
+        0f
+    } else {
+        completed.toFloat() / tasks.size
+    }
+
+    val today = SimpleDateFormat(
+        "EEEE, dd MMMM yyyy",
+        Locale.getDefault()
+    ).format(Date())
 
     LazyColumn(
         modifier = Modifier
@@ -150,15 +145,12 @@ fun HomeScreen() {
     ) {
 
         item {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Column {
-
                     Text(
                         "L I F E O S",
                         color = PurplePrimary,
@@ -176,10 +168,7 @@ fun HomeScreen() {
                     )
 
                     Text(
-                        SimpleDateFormat(
-                            "EEEE, dd MMMM yyyy",
-                            Locale.getDefault()
-                        ).format(Date()),
+                        today,
                         color = TextSecondary,
                         fontSize = 13.sp
                     )
@@ -192,7 +181,6 @@ fun HomeScreen() {
                         .background(PurplePrimary.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
-
                     Icon(
                         Icons.Default.Person,
                         contentDescription = "Profile",
@@ -203,7 +191,6 @@ fun HomeScreen() {
         }
 
         item {
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -220,9 +207,7 @@ fun HomeScreen() {
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Column(Modifier.weight(1f)) {
-
                     Text(
                         "YOUR DAY, YOUR CONTROL",
                         color = Color(0xFFC7B6FF),
@@ -250,7 +235,6 @@ fun HomeScreen() {
                 }
 
                 Box(contentAlignment = Alignment.Center) {
-
                     CircularProgressIndicator(
                         progress = { progress },
                         modifier = Modifier.size(78.dp),
@@ -270,11 +254,11 @@ fun HomeScreen() {
         }
 
         item {
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 StatCard(
-                    "TOTAL TASKS",
+                    "TOTAL",
                     "${tasks.size}",
                     Icons.Default.Checklist,
                     Modifier.weight(1f)
@@ -289,7 +273,7 @@ fun HomeScreen() {
 
                 StatCard(
                     "REMAINING",
-                    "${tasks.size - completed}",
+                    "$remaining",
                     Icons.Default.PendingActions,
                     Modifier.weight(1f)
                 )
@@ -297,13 +281,11 @@ fun HomeScreen() {
         }
 
         item {
-
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Text(
                     "Today's priorities",
                     color = TextPrimary,
@@ -312,7 +294,7 @@ fun HomeScreen() {
                 )
 
                 Text(
-                    "MY TASKS",
+                    "${tasks.size} TASKS",
                     color = PurplePrimary,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
@@ -320,9 +302,44 @@ fun HomeScreen() {
             }
         }
 
-        items(tasks.size) { index ->
+        if (tasks.isEmpty()) {
+            item {
+                Surface(
+                    color = NavyCard,
+                    shape = RoundedCornerShape(17.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.TaskAlt,
+                            contentDescription = null,
+                            tint = PurplePrimary,
+                            modifier = Modifier.size(38.dp)
+                        )
 
-            val task = tasks[index]
+                        Spacer(Modifier.height(12.dp))
+
+                        Text(
+                            "No tasks yet",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+
+                        Text(
+                            "Add your first task in the Tasks section.",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        items(tasks.take(5), key = { it.id }) { task ->
 
             Row(
                 modifier = Modifier
@@ -330,22 +347,19 @@ fun HomeScreen() {
                     .clip(RoundedCornerShape(17.dp))
                     .background(NavyCard)
                     .clickable {
-                        tasks = tasks.toMutableList().also {
-                            it[index] = task.copy(
-                                completed = !task.completed
-                            )
-                        }
+                        viewModel.updateTask(
+                            task.copy(completed = !task.completed)
+                        )
                     }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Checkbox(
                     checked = task.completed,
                     onCheckedChange = { checked ->
-                        tasks = tasks.toMutableList().also {
-                            it[index] = task.copy(completed = checked)
-                        }
+                        viewModel.updateTask(
+                            task.copy(completed = checked)
+                        )
                     },
                     colors = CheckboxDefaults.colors(
                         checkedColor = PurplePrimary,
@@ -354,11 +368,13 @@ fun HomeScreen() {
                 )
 
                 Column(Modifier.weight(1f)) {
-
                     Text(
                         task.title,
-                        color = if (task.completed)
-                            TextSecondary else TextPrimary,
+                        color = if (task.completed) {
+                            TextSecondary
+                        } else {
+                            TextPrimary
+                        },
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp
                     )
@@ -366,7 +382,7 @@ fun HomeScreen() {
                     Spacer(Modifier.height(4.dp))
 
                     Text(
-                        task.time,
+                        "${task.category} • ${task.dueDate}",
                         color = TextSecondary,
                         fontSize = 11.sp
                     )
@@ -383,17 +399,13 @@ fun HomeScreen() {
         }
 
         item {
-
             Surface(
                 color = NavyCard,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-
                 Column(Modifier.padding(18.dp)) {
-
                     Row(verticalAlignment = Alignment.CenterVertically) {
-
                         Icon(
                             Icons.Default.AutoAwesome,
                             contentDescription = null,
@@ -423,7 +435,6 @@ fun HomeScreen() {
         }
 
         item {
-
             Text(
                 "LIFEOS • YOUR PERSONAL SPACE",
                 modifier = Modifier
@@ -431,7 +442,7 @@ fun HomeScreen() {
                     .padding(vertical = 12.dp),
                 color = TextSecondary,
                 fontSize = 10.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -444,14 +455,12 @@ fun StatCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier
 ) {
-
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(17.dp))
             .background(NavyCard)
             .padding(12.dp)
     ) {
-
         Icon(
             icon,
             contentDescription = null,
