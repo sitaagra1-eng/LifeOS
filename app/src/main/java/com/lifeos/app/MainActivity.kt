@@ -93,7 +93,7 @@ fun LifeOSApp() {
                 1 -> 1 -> PlannerScreen()
                 2 -> TasksScreen()
                 3 -> InsightsScreen()
-                4 -> SimpleScreen("Profile", "Your personal LifeOS settings.")
+                4 -> ProfileScreen()
             }
         }
     }
