@@ -4,36 +4,27 @@ package com.lifeos.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.lifecycle.ViewModelProvider
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.draw.*
-import androidx.compose.ui.graphics.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-
-    private lateinit var taskViewModel: TaskViewModel
-    private lateinit var noteViewModel: NoteViewModel
-    private lateinit var goalViewModel: GoalViewModel
-    private lateinit var reminderViewModel: ReminderViewModel
-    private lateinit var focusSessionViewModel: FocusSessionViewModel
-    private lateinit var expenseViewModel: ExpenseViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,35 +37,34 @@ class MainActivity : ComponentActivity() {
         val reminderRepository = ReminderRepository(database.reminderDao())
         val focusSessionRepository =
             FocusSessionRepository(database.focusSessionDao())
-        val expenseRepository =
-            ExpenseRepository(database.expenseDao())
+        val expenseRepository = ExpenseRepository(database.expenseDao())
 
-        taskViewModel = ViewModelProvider(
+        val taskViewModel = ViewModelProvider(
             this,
             TaskViewModelFactory(taskRepository)
         )[TaskViewModel::class.java]
 
-        noteViewModel = ViewModelProvider(
+        val noteViewModel = ViewModelProvider(
             this,
             NoteViewModelFactory(noteRepository)
         )[NoteViewModel::class.java]
 
-        goalViewModel = ViewModelProvider(
+        val goalViewModel = ViewModelProvider(
             this,
             GoalViewModelFactory(goalRepository)
         )[GoalViewModel::class.java]
 
-        reminderViewModel = ViewModelProvider(
+        val reminderViewModel = ViewModelProvider(
             this,
             ReminderViewModelFactory(application, reminderRepository)
         )[ReminderViewModel::class.java]
 
-        focusSessionViewModel = ViewModelProvider(
+        val focusSessionViewModel = ViewModelProvider(
             this,
             FocusSessionViewModelFactory(focusSessionRepository)
         )[FocusSessionViewModel::class.java]
 
-        expenseViewModel = ViewModelProvider(
+        val expenseViewModel = ViewModelProvider(
             this,
             ExpenseViewModelFactory(expenseRepository)
         )[ExpenseViewModel::class.java]
@@ -103,16 +93,27 @@ fun LifeOSApp(
     focusSessionViewModel: FocusSessionViewModel,
     expenseViewModel: ExpenseViewModel
 ) {
-
     var selectedTab by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
 
-    val tabs = listOf(
-        "Home", "Planner", "Tasks", "Notes", "Goals",
-        "Reminders", "Focus", "Money", "Insights", "Profile"
+    // Exact search result selection is retained for the next screen integration.
+    var selectedRecordCategory by remember { mutableStateOf("") }
+    var selectedRecordId by remember { mutableIntStateOf(-1) }
+
+    val tabNames = listOf(
+        "Home",
+        "Planner",
+        "Tasks",
+        "Notes",
+        "Goals",
+        "Reminders",
+        "Focus",
+        "Money",
+        "Insights",
+        "Profile"
     )
 
-    val icons = listOf(
+    val tabIcons = listOf(
         Icons.Default.Home,
         Icons.Default.CalendarMonth,
         Icons.Default.CheckCircle,
@@ -121,7 +122,7 @@ fun LifeOSApp(
         Icons.Default.Notifications,
         Icons.Default.Timer,
         Icons.Default.AccountBalanceWallet,
-        Icons.Default.BarChart,
+        Icons.Default.Insights,
         Icons.Default.Person
     )
 
@@ -133,27 +134,26 @@ fun LifeOSApp(
                     containerColor = NavySurface,
                     contentColor = TextPrimary
                 ) {
-                    tabs.forEachIndexed { index, title ->
+                    tabNames.forEachIndexed { index, name ->
                         NavigationBarItem(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = {
                                 Icon(
-                                    icons[index],
-                                    contentDescription = title
+                                    imageVector = tabIcons[index],
+                                    contentDescription = name
                                 )
                             },
                             label = {
                                 Text(
-                                    title,
-                                    fontSize = 8.sp,
-                                    maxLines = 1
+                                    name,
+                                    fontSize = 9.sp
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = PurplePrimary,
                                 selectedTextColor = PurplePrimary,
-                                indicatorColor = PurplePrimary.copy(alpha = 0.15f),
+                                indicatorColor = NavyCard,
                                 unselectedIconColor = TextSecondary,
                                 unselectedTextColor = TextSecondary
                             )
@@ -167,10 +167,11 @@ fun LifeOSApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(
+                    if (isSearchOpen) PaddingValues(0.dp) else padding
+                )
                 .background(NavyBackground)
-                .padding(if (isSearchOpen) PaddingValues(0.dp) else padding)
         ) {
-
             if (isSearchOpen) {
                 GlobalSearchScreen(
                     taskViewModel = taskViewModel,
@@ -181,7 +182,10 @@ fun LifeOSApp(
                     onBack = {
                         isSearchOpen = false
                     },
-                    onResultClick = { category ->
+                    onResultClick = { category, id ->
+                        selectedRecordCategory = category
+                        selectedRecordId = id
+
                         selectedTab = when (category) {
                             "Tasks" -> 2
                             "Notes" -> 3
@@ -204,12 +208,30 @@ fun LifeOSApp(
                     )
 
                     1 -> PlannerScreen()
-                    2 -> TasksScreen(taskViewModel)
-                    3 -> NotesScreen(noteViewModel)
-                    4 -> GoalsScreen(goalViewModel)
-                    5 -> RemindersScreen(reminderViewModel)
-                    6 -> FocusScreen(focusSessionViewModel)
-                    7 -> ExpensesScreen(expenseViewModel)
+
+                    2 -> TasksScreen(
+                        viewModel = taskViewModel
+                    )
+
+                    3 -> NotesScreen(
+                        viewModel = noteViewModel
+                    )
+
+                    4 -> GoalsScreen(
+                        viewModel = goalViewModel
+                    )
+
+                    5 -> RemindersScreen(
+                        viewModel = reminderViewModel
+                    )
+
+                    6 -> FocusScreen(
+                        viewModel = focusSessionViewModel
+                    )
+
+                    7 -> ExpensesScreen(
+                        viewModel = expenseViewModel
+                    )
 
                     8 -> InsightsScreen(
                         taskViewModel = taskViewModel,
@@ -229,31 +251,24 @@ fun HomeScreen(
     viewModel: TaskViewModel,
     onSearchClick: () -> Unit
 ) {
-
     val tasks by viewModel.allTasks.collectAsStateWithLifecycle()
 
-    val completed = tasks.count { it.completed }
-    val remaining = tasks.size - completed
+    val completedTasks = tasks.count { it.completed }
+    val pendingTasks = tasks.count { !it.completed }
 
     val progress = if (tasks.isEmpty()) {
         0f
     } else {
-        completed.toFloat() / tasks.size
+        completedTasks.toFloat() / tasks.size.toFloat()
     }
-
-    val today = SimpleDateFormat(
-        "EEEE, dd MMMM yyyy",
-        Locale.getDefault()
-    ).format(Date())
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(NavyBackground),
         contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -262,317 +277,229 @@ fun HomeScreen(
             ) {
                 Column {
                     Text(
-                        "L I F E O S",
+                        "LIFEOS",
                         color = PurplePrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 3.sp
                     )
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(5.dp))
 
                     Text(
-                        "Good day.",
+                        "Your Life, Organized.",
                         color = TextPrimary,
-                        fontSize = 29.sp,
+                        fontSize = 23.sp,
                         fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        today,
-                        color = TextSecondary,
-                        fontSize = 13.sp
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    IconButton(
-                        onClick = onSearchClick,
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(NavyCard)
-                    ) {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = "Search",
-                            tint = PurplePrimary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(PurplePrimary.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = "Profile",
-                            tint = PurplePrimary
-                        )
-                    }
+                IconButton(onClick = onSearchClick) {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = "Search",
+                        tint = TextPrimary
+                    )
                 }
             }
         }
 
         item {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xFF38266F),
-                                Color(0xFF171B39),
-                                Color(0xFF25204E)
-                            )
-                        )
-                    )
-                    .padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(NavyCard)
+                    .padding(20.dp)
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "YOUR DAY, YOUR CONTROL",
-                        color = Color(0xFFC7B6FF),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
+                Text(
+                    "Today's Overview",
+                    color = TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StatCard(
+                        label = "TOTAL TASKS",
+                        value = tasks.size.toString(),
+                        icon = Icons.Default.Assignment,
+                        modifier = Modifier.weight(1f)
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.width(10.dp))
 
-                    Text(
-                        "Make today\ncount.",
-                        color = Color.White,
-                        fontSize = 27.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 32.sp
+                    StatCard(
+                        label = "COMPLETED",
+                        value = completedTasks.toString(),
+                        icon = Icons.Default.CheckCircle,
+                        modifier = Modifier.weight(1f)
                     )
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.width(10.dp))
 
-                    Text(
-                        "Small steps. Big progress.",
-                        color = Color.White.copy(alpha = 0.75f),
-                        fontSize = 12.sp
+                    StatCard(
+                        label = "PENDING",
+                        value = pendingTasks.toString(),
+                        icon = Icons.Default.PendingActions,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
-                Box(contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.size(78.dp),
-                        color = PurplePrimary,
-                        trackColor = Color.White.copy(alpha = 0.15f),
-                        strokeWidth = 7.dp
+                Spacer(Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Task Progress",
+                        color = TextSecondary,
+                        fontSize = 13.sp
                     )
 
                     Text(
                         "${(progress * 100).toInt()}%",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
+                        color = PurplePrimary,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-            }
-        }
 
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                StatCard(
-                    "TOTAL",
-                    "${tasks.size}",
-                    Icons.Default.Checklist,
-                    Modifier.weight(1f)
-                )
+                Spacer(Modifier.height(9.dp))
 
-                StatCard(
-                    "COMPLETED",
-                    "$completed",
-                    Icons.Default.DoneAll,
-                    Modifier.weight(1f)
-                )
-
-                StatCard(
-                    "REMAINING",
-                    "$remaining",
-                    Icons.Default.PendingActions,
-                    Modifier.weight(1f)
-                )
-            }
-        }
-
-        item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Today's priorities",
-                    color = TextPrimary,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    "${tasks.size} TASKS",
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(20.dp)),
                     color = PurplePrimary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
+                    trackColor = NavySurface
                 )
-            }
-        }
-
-        if (tasks.isEmpty()) {
-            item {
-                Surface(
-                    color = NavyCard,
-                    shape = RoundedCornerShape(17.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            Icons.Default.TaskAlt,
-                            contentDescription = null,
-                            tint = PurplePrimary,
-                            modifier = Modifier.size(38.dp)
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Text(
-                            "No tasks yet",
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-
-                        Text(
-                            "Add your first task in the Tasks section.",
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        items(tasks.take(5), key = { it.id }) { task ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(NavyCard)
-                    .clickable {
-                        viewModel.updateTask(
-                            task.copy(completed = !task.completed)
-                        )
-                    }
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = task.completed,
-                    onCheckedChange = { checked ->
-                        viewModel.updateTask(
-                            task.copy(completed = checked)
-                        )
-                    },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = PurplePrimary,
-                        uncheckedColor = TextSecondary
-                    )
-                )
-
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        task.title,
-                        color = if (task.completed) {
-                            TextSecondary
-                        } else {
-                            TextPrimary
-                        },
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
-                    )
-
-                    Spacer(Modifier.height(4.dp))
-
-                    Text(
-                        "${task.category} • ${task.dueDate}",
-                        color = TextSecondary,
-                        fontSize = 11.sp
-                    )
-                }
-
-                if (task.completed) {
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = "Completed",
-                        tint = SuccessGreen
-                    )
-                }
-            }
-        }
-
-        item {
-            Surface(
-                color = NavyCard,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = PurplePrimary
-                        )
-
-                        Spacer(Modifier.width(10.dp))
-
-                        Text(
-                            "LifeOS Insight",
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        "Consistency creates momentum. " +
-                            "Complete one priority at a time and keep moving forward.",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 20.sp
-                    )
-                }
             }
         }
 
         item {
             Text(
-                "LIFEOS • YOUR PERSONAL SPACE",
+                "Your Tasks",
+                color = TextPrimary,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (tasks.isEmpty()) {
+            item {
+                EmptyHomeCard()
+            }
+        } else {
+            items(
+                items = tasks.take(5),
+                key = { it.id }
+            ) { task ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(NavySurface)
+                        .clickable {
+                            viewModel.updateTask(
+                                task.copy(completed = !task.completed)
+                            )
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (task.completed) {
+                            Icons.Default.CheckCircle
+                        } else {
+                            Icons.Default.RadioButtonUnchecked
+                        },
+                        contentDescription = null,
+                        tint = if (task.completed) {
+                            SuccessGreen
+                        } else {
+                            PurplePrimary
+                        }
+                    )
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            task.title,
+                            color = if (task.completed) {
+                                TextSecondary
+                            } else {
+                                TextPrimary
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Text(
+                            "${task.category} • ${task.priority}",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                color = TextSecondary,
-                fontSize = 10.sp,
-                textAlign = TextAlign.Center
-            )
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(NavyCard)
+                    .padding(18.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = PurplePrimary
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        "LifeOS Insight",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    when {
+                        tasks.isEmpty() ->
+                            "Start by adding your first task."
+
+                        pendingTasks == 0 ->
+                            "Amazing! All your current tasks are completed."
+
+                        completedTasks == 0 ->
+                            "You have $pendingTasks pending tasks. Start with one small step."
+
+                        else ->
+                            "You have completed $completedTasks tasks. Keep building your momentum!"
+                    },
+                    color = TextSecondary,
+                    fontSize = 13.sp
+                )
+            }
         }
     }
 }
@@ -581,7 +508,7 @@ fun HomeScreen(
 fun StatCard(
     label: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -594,4 +521,56 @@ fun StatCard(
             icon,
             contentDescription = null,
             tint = PurplePrimary,
-            modifier = M
+            modifier = Modifier.size(20.dp)
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            value,
+            color = TextPrimary,
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            label,
+            color = TextSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun EmptyHomeCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(NavySurface)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Default.TaskAlt,
+            contentDescription = null,
+            tint = PurplePrimary,
+            modifier = Modifier.size(35.dp)
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            "No tasks yet",
+            color = TextPrimary,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "Your tasks will appear here.",
+            color = TextSecondary,
+            fontSize = 12.sp
+        )
+    }
+}
