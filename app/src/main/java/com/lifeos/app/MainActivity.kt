@@ -178,13 +178,29 @@ fun LifeOSApp(
                     goalViewModel = goalViewModel,
                     reminderViewModel = reminderViewModel,
                     expenseViewModel = expenseViewModel,
-                    onBack = { isSearchOpen = false }
+                    onBack = {
+                        isSearchOpen = false
+                    },
+                    onResultClick = { category ->
+                        selectedTab = when (category) {
+                            "Tasks" -> 2
+                            "Notes" -> 3
+                            "Goals" -> 4
+                            "Reminders" -> 5
+                            "Money" -> 7
+                            else -> 0
+                        }
+
+                        isSearchOpen = false
+                    }
                 )
             } else {
                 when (selectedTab) {
                     0 -> HomeScreen(
                         viewModel = taskViewModel,
-                        onSearchClick = { isSearchOpen = true }
+                        onSearchClick = {
+                            isSearchOpen = true
+                        }
                     )
 
                     1 -> PlannerScreen()
@@ -578,23 +594,4 @@ fun StatCard(
             icon,
             contentDescription = null,
             tint = PurplePrimary,
-            modifier = Modifier.size(20.dp)
-        )
-
-        Spacer(Modifier.height(10.dp))
-
-        Text(
-            value,
-            color = TextPrimary,
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            label,
-            color = TextSecondary,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
+            modifier = M
