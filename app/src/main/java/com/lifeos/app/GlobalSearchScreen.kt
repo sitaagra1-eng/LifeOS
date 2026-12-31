@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
 private data class SearchResult(
+    val id: Int,
     val title: String,
     val subtitle: String,
     val category: String,
@@ -38,7 +38,8 @@ fun GlobalSearchScreen(
     goalViewModel: GoalViewModel,
     reminderViewModel: ReminderViewModel,
     expenseViewModel: ExpenseViewModel,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onResultClick: (String) -> Unit = {}
 ) {
     val tasks by taskViewModel.allTasks.collectAsStateWithLifecycle()
     val notes by noteViewModel.allNotes.collectAsStateWithLifecycle()
@@ -60,6 +61,7 @@ fun GlobalSearchScreen(
             tasks.forEach { task ->
                 add(
                     SearchResult(
+                        id = task.id,
                         title = task.title,
                         subtitle = "${task.category} • ${task.priority} • ${task.dueDate}",
                         category = "Tasks",
@@ -72,6 +74,7 @@ fun GlobalSearchScreen(
             notes.forEach { note ->
                 add(
                     SearchResult(
+                        id = note.id,
                         title = note.title,
                         subtitle = note.category,
                         category = "Notes",
@@ -84,6 +87,7 @@ fun GlobalSearchScreen(
             goals.forEach { goal ->
                 add(
                     SearchResult(
+                        id = goal.id,
                         title = goal.title,
                         subtitle = "${goal.category} • ${goal.frequency}",
                         category = "Goals",
@@ -96,6 +100,7 @@ fun GlobalSearchScreen(
             reminders.forEach { reminder ->
                 add(
                     SearchResult(
+                        id = reminder.id,
                         title = reminder.title,
                         subtitle = "${reminder.category} • ${reminder.repeatType}",
                         category = "Reminders",
@@ -108,6 +113,7 @@ fun GlobalSearchScreen(
             transactions.forEach { transaction ->
                 add(
                     SearchResult(
+                        id = transaction.id,
                         title = transaction.title,
                         subtitle = "${transaction.type} • ${transaction.category}",
                         category = "Money",
@@ -168,6 +174,7 @@ fun GlobalSearchScreen(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     "Find anything.",
                     color = TextPrimary,
@@ -239,9 +246,7 @@ fun GlobalSearchScreen(
                 FilterChip(
                     selected = selectedFilter == filter,
                     onClick = { selectedFilter = filter },
-                    label = {
-                        Text(filter, fontSize = 11.sp)
-                    },
+                    label = { Text(filter, fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PurplePrimary.copy(alpha = 0.2f),
                         selectedLabelColor = PurplePrimary,
@@ -259,9 +264,7 @@ fun GlobalSearchScreen(
                 FilterChip(
                     selected = selectedFilter == filter,
                     onClick = { selectedFilter = filter },
-                    label = {
-                        Text(filter, fontSize = 11.sp)
-                    },
+                    label = { Text(filter, fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PurplePrimary.copy(alpha = 0.2f),
                         selectedLabelColor = PurplePrimary,
@@ -331,9 +334,14 @@ fun GlobalSearchScreen(
             ) {
                 items(
                     filteredResults,
-                    key = { "${it.category}_${it.title}_${it.subtitle}" }
+                    key = { "${it.category}_${it.id}" }
                 ) { result ->
-                    SearchResultCard(result)
+                    SearchResultCard(
+                        result = result,
+                        onClick = {
+                            onResultClick(result.category)
+                        }
+                    )
                 }
             }
         }
@@ -341,12 +349,16 @@ fun GlobalSearchScreen(
 }
 
 @Composable
-private fun SearchResultCard(result: SearchResult) {
+private fun SearchResultCard(
+    result: SearchResult,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(17.dp))
             .background(NavyCard)
+            .clickable(onClick = onClick)
             .padding(15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -400,5 +412,13 @@ private fun SearchResultCard(result: SearchResult) {
                 fontWeight = FontWeight.Bold
             )
         }
+
+        Spacer(Modifier.width(8.dp))
+
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = "Open",
+            tint = TextSecondary
+        )
     }
 }
