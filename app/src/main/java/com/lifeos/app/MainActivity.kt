@@ -29,28 +29,42 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
 
     private lateinit var taskViewModel: TaskViewModel
+    private lateinit var noteViewModel: NoteViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val database = LifeOSDatabase.getDatabase(applicationContext)
-        val repository = TaskRepository(database.taskDao())
+
+        val taskRepository = TaskRepository(database.taskDao())
+        val noteRepository = NoteRepository(database.noteDao())
 
         taskViewModel = ViewModelProvider(
             this,
-            TaskViewModelFactory(repository)
+            TaskViewModelFactory(taskRepository)
         )[TaskViewModel::class.java]
+
+        noteViewModel = ViewModelProvider(
+            this,
+            NoteViewModelFactory(noteRepository)
+        )[NoteViewModel::class.java]
 
         setContent {
             LifeOSTheme {
-                LifeOSApp(taskViewModel)
+                LifeOSApp(
+                    taskViewModel,
+                    noteViewModel
+                )
             }
         }
     }
 }
 
 @Composable
-fun LifeOSApp(taskViewModel: TaskViewModel) {
+fun LifeOSApp(
+    taskViewModel: TaskViewModel,
+    noteViewModel: NoteViewModel
+) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -58,8 +72,18 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
         "Home",
         "Planner",
         "Tasks",
+        "Notes",
         "Insights",
         "Profile"
+    )
+
+    val icons = listOf(
+        Icons.Default.Home,
+        Icons.Default.CalendarMonth,
+        Icons.Default.CheckCircle,
+        Icons.Default.Description,
+        Icons.Default.BarChart,
+        Icons.Default.Person
     )
 
     Scaffold(
@@ -69,15 +93,9 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
                 containerColor = NavySurface,
                 contentColor = TextPrimary
             ) {
-                val icons = listOf(
-                    Icons.Default.Home,
-                    Icons.Default.CalendarMonth,
-                    Icons.Default.CheckCircle,
-                    Icons.Default.BarChart,
-                    Icons.Default.Person
-                )
 
                 tabs.forEachIndexed { index, title ->
+
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
@@ -87,7 +105,7 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
                                 contentDescription = title
                             )
                         },
-                        label = { Text(title) },
+                        label = { Text(title, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PurplePrimary,
                             selectedTextColor = PurplePrimary,
@@ -106,12 +124,14 @@ fun LifeOSApp(taskViewModel: TaskViewModel) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
+
             when (selectedTab) {
                 0 -> HomeScreen(taskViewModel)
                 1 -> PlannerScreen()
                 2 -> TasksScreen(taskViewModel)
-                3 -> InsightsScreen()
-                4 -> ProfileScreen()
+                3 -> NotesScreen(noteViewModel)
+                4 -> InsightsScreen()
+                5 -> ProfileScreen()
             }
         }
     }
