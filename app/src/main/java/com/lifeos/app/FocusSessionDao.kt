@@ -28,16 +28,20 @@ interface FocusSessionDao {
     """)
     fun getIncompleteSessions(): Flow<List<FocusSessionEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSession(session: FocusSessionEntity): Long
+    @Query("""
+        SELECT COUNT(*) FROM focus_sessions
+        WHERE isCompleted = 1
+        AND sessionType = 'Focus'
+    """)
+    fun getCompletedSessionCount(): Flow<Int>
 
-    @Delete
-    suspend fun deleteSession(session: FocusSessionEntity)
+    @Query("""
+        SELECT COUNT(*) FROM focus_sessions
+        WHERE isCompleted = 1
+        AND sessionType != 'Focus'
+    """)
+    fun getCompletedBreakCount(): Flow<Int>
 
-    @Query("DELETE FROM focus_sessions")
-    suspend fun deleteAllSessions()
-
-    // Only actual Focus sessions are counted.
     @Query("""
         SELECT COALESCE(SUM(completedMinutes), 0)
         FROM focus_sessions
@@ -46,12 +50,33 @@ interface FocusSessionDao {
     """)
     fun getTotalFocusMinutes(): Flow<Int>
 
-    // Only completed Focus sessions are counted.
     @Query("""
-        SELECT COUNT(*)
+        SELECT COALESCE(SUM(completedMinutes), 0)
+        FROM focus_sessions
+        WHERE isCompleted = 1
+        AND sessionType != 'Focus'
+    """)
+    fun getTotalBreakMinutes(): Flow<Int>
+
+    @Query("""
+        SELECT COALESCE(SUM(completedMinutes), 0)
         FROM focus_sessions
         WHERE isCompleted = 1
         AND sessionType = 'Focus'
+        AND completedAt >= :startTime
+        AND completedAt < :endTime
     """)
-    fun getCompletedSessionCount(): Flow<Int>
+    fun getFocusMinutesBetween(
+        startTime: Long,
+        endTime: Long
+    ): Flow<Int>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSession(session: FocusSessionEntity): Long
+
+    @Delete
+    suspend fun deleteSession(session: FocusSessionEntity)
+
+    @Query("DELETE FROM focus_sessions")
+    suspend fun deleteAllSessions()
 }
