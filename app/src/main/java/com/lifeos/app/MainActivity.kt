@@ -4,234 +4,432 @@ package com.lifeos.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-private val Background = Color(0xFFF5F6FA)
-private val Primary = Color(0xFF6257E8)
-private val Dark = Color(0xFF20213A)
+import androidx.compose.ui.unit.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            LifeOSApp()
+            LifeOSTheme {
+                LifeOSApp()
+            }
         }
     }
 }
+
+private data class LifeTask(
+    val title: String,
+    val time: String,
+    var completed: Boolean = false
+)
 
 @Composable
 fun LifeOSApp() {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Primary,
-            background = Background,
-            surface = Color.White
-        )
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Background
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    val tabs = listOf(
+        "Home", "Planner", "Tasks", "Insights", "Profile"
+    )
+
+    Scaffold(
+        containerColor = NavyBackground,
+        bottomBar = {
+            NavigationBar(
+                containerColor = NavySurface,
+                contentColor = TextPrimary
+            ) {
+                val icons = listOf(
+                    Icons.Default.Home,
+                    Icons.Default.CalendarMonth,
+                    Icons.Default.CheckCircle,
+                    Icons.Default.BarChart,
+                    Icons.Default.Person
+                )
+
+                tabs.forEachIndexed { index, title ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = {
+                            Icon(icons[index], contentDescription = title)
+                        },
+                        label = { Text(title) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = PurplePrimary,
+                            selectedTextColor = PurplePrimary,
+                            indicatorColor = PurplePrimary.copy(alpha = 0.15f),
+                            unselectedIconColor = TextSecondary,
+                            unselectedTextColor = TextSecondary
+                        )
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
         ) {
-            Dashboard()
+            when (selectedTab) {
+                0 -> HomeScreen()
+                1 -> SimpleScreen("Planner", "Your schedule, beautifully organized.")
+                2 -> SimpleScreen("Tasks", "Stay focused on what matters.")
+                3 -> SimpleScreen("Insights", "Your progress at a glance.")
+                4 -> SimpleScreen("Profile", "Your personal LifeOS settings.")
+            }
         }
     }
 }
 
 @Composable
-fun Dashboard() {
-    val tasks = remember {
-        mutableStateListOf(
-            "Plan my day",
-            "Complete important work",
-            "Read for 30 minutes",
-            "Review today's progress"
+fun HomeScreen() {
+    var tasks by remember {
+        mutableStateOf(
+            listOf(
+                LifeTask("Review today's priorities", "09:00 AM"),
+                LifeTask("Study and focused work", "11:00 AM"),
+                LifeTask("Plan tomorrow", "08:00 PM")
+            )
         )
     }
 
-    var completed by remember {
-        mutableStateOf(setOf<Int>())
-    }
+    val completed = tasks.count { it.completed }
+    val progress = if (tasks.isEmpty()) 0f else completed.toFloat() / tasks.size
 
-    var newTask by remember {
-        mutableStateOf("")
-    }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NavyBackground),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        "L I F E O S",
+                        color = PurplePrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Good day.",
+                        color = TextPrimary,
+                        fontSize = 29.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        SimpleDateFormat(
+                            "EEEE, dd MMMM yyyy",
+                            Locale.getDefault()
+                        ).format(Date()),
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
 
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(PurplePrimary.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = "Profile",
+                        tint = PurplePrimary
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                Color(0xFF38266F),
+                                Color(0xFF171B39),
+                                Color(0xFF25204E)
+                            )
+                        )
+                    )
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "YOUR DAY, YOUR CONTROL",
+                        color = Color(0xFFC7B6FF),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Make today\ncount.",
+                        color = Color.White,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 32.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Small steps. Big progress.",
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 12.sp
+                    )
+                }
+
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.size(78.dp),
+                        color = PurplePrimary,
+                        trackColor = Color.White.copy(alpha = 0.15f),
+                        strokeWidth = 7.dp
+                    )
+                    Text(
+                        "${(progress * 100).toInt()}%",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard(
+                    "TOTAL TASKS",
+                    "${tasks.size}",
+                    Icons.Default.Checklist,
+                    Modifier.weight(1f)
+                )
+                StatCard(
+                    "COMPLETED",
+                    "$completed",
+                    Icons.Default.DoneAll,
+                    Modifier.weight(1f)
+                )
+                StatCard(
+                    "REMAINING",
+                    "${tasks.size - completed}",
+                    Icons.Default.PendingActions,
+                    Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Today's priorities",
+                    color = TextPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "MY TASKS",
+                    color = PurplePrimary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        items(tasks.size) { index ->
+            val task = tasks[index]
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(17.dp))
+                    .background(NavyCard)
+                    .clickable {
+                        tasks = tasks.toMutableList().also {
+                            it[index] = task.copy(completed = !task.completed)
+                        }
+                    }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = task.completed,
+                    onCheckedChange = {
+                        tasks = tasks.toMutableList().also {
+                            it[index] = task.copy(completed = it)
+                        }
+                    },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = PurplePrimary,
+                        uncheckedColor = TextSecondary
+                    )
+                )
+
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        task.title,
+                        color = if (task.completed) TextSecondary else TextPrimary,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        task.time,
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+
+                if (task.completed) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = "Completed",
+                        tint = SuccessGreen
+                    )
+                }
+            }
+        }
+
+        item {
+            Surface(
+                color = NavyCard,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = PurplePrimary
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "LifeOS Insight",
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Consistency creates momentum. " +
+                            "Complete one priority at a time and keep moving forward.",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+        }
+
+        item {
+            Text(
+                "LIFEOS • YOUR PERSONAL SPACE",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                color = TextSecondary,
+                fontSize = 10.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+fun StatCard(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(17.dp))
+            .background(NavyCard)
+            .padding(12.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = PurplePrimary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            value,
+            color = TextPrimary,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            label,
+            color = TextSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+fun SimpleScreen(title: String, subtitle: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .background(NavyBackground)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Spacer(modifier = Modifier.height(20.dp))
-
         Text(
-            text = "LifeOS",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Bold,
-            color = Dark
+            "L I F E O S",
+            color = PurplePrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
         )
-
+        Spacer(Modifier.height(16.dp))
         Text(
-            text = "YOUR PERSONAL PRODUCTIVITY SPACE",
-            fontSize = 11.sp,
-            color = Color.Gray,
-            letterSpacing = 1.sp
+            title,
+            color = TextPrimary,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold
         )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
+        Spacer(Modifier.height(10.dp))
         Text(
-            text = "Hello there! 👋",
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold,
-            color = Dark
-        )
-
-        Text(
-            text = "Make today count.",
-            color = Color.Gray,
+            subtitle,
+            color = TextSecondary,
             fontSize = 15.sp
         )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Primary
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(22.dp)
-            ) {
-                Text(
-                    text = "YOUR DAILY PROGRESS",
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 12.sp
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "${completed.size}/${tasks.size} Tasks Completed",
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                LinearProgressIndicator(
-                    progress = {
-                        if (tasks.isEmpty()) 0f
-                        else completed.size.toFloat() / tasks.size
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.3f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            text = "Today's Tasks",
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-            color = Dark
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            )
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                tasks.forEachIndexed { index, task ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = index in completed,
-                            onCheckedChange = { checked ->
-                                completed = if (checked) {
-                                    completed + index
-                                } else {
-                                    completed - index
-                                }
-                            }
-                        )
-
-                        Text(
-                            text = task,
-                            modifier = Modifier.weight(1f),
-                            color = if (index in completed)
-                                Color.Gray else Dark,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = newTask,
-            onValueChange = { newTask = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Add a new task...") },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = {
-                if (newTask.isNotBlank()) {
-                    tasks.add(newTask.trim())
-                    newTask = ""
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text(" +  Add Task")
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            text = "Your Life, Organized.",
-            modifier = Modifier.fillMaxWidth(),
-            color = Color.Gray,
-            fontSize = 13.sp
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
     }
 }
