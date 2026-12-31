@@ -185,7 +185,13 @@ fun LifeOSApp(
                 5 -> RemindersScreen(reminderViewModel)
                 6 -> FocusScreen(focusSessionViewModel)
                 7 -> ExpensesScreen(expenseViewModel)
-                8 -> InsightsScreen()
+
+                8 -> InsightsScreen(
+                    taskViewModel = taskViewModel,
+                    goalViewModel = goalViewModel,
+                    focusSessionViewModel = focusSessionViewModel
+                )
+
                 9 -> ProfileScreen()
             }
         }
