@@ -11,8 +11,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,10 @@ fun FocusHistoryScreen(
 
     val completedSessions = sessions.filter {
         it.isCompleted
+    }
+
+    var sessionToDelete by remember {
+        mutableStateOf<FocusSessionEntity?>(null)
     }
 
     Column(
@@ -176,7 +181,7 @@ fun FocusHistoryScreen(
 
                             IconButton(
                                 onClick = {
-                                    viewModel.deleteSession(session)
+                                    sessionToDelete = session
                                 }
                             ) {
                                 Icon(
@@ -221,5 +226,47 @@ fun FocusHistoryScreen(
                 }
             }
         }
+    }
+
+    sessionToDelete?.let { session ->
+
+        AlertDialog(
+            onDismissRequest = {
+                sessionToDelete = null
+            },
+            title = {
+                Text("Delete Focus Session?")
+            },
+            text = {
+                Text(
+                    "Are you sure you want to delete \"${session.title}\"? This action cannot be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSession(session)
+                        sessionToDelete = null
+                    }
+                ) {
+                    Text(
+                        "Delete",
+                        color = AccentPink
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        sessionToDelete = null
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = NavySurface,
+            titleContentColor = TextPrimary,
+            textContentColor = TextSecondary
+        )
     }
 }
