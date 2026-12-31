@@ -1,5 +1,8 @@
+
 package com.lifeos.app
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,8 +11,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ReminderViewModel(
+    application: Application,
     private val repository: ReminderRepository
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
     val allReminders = repository.allReminders.stateIn(
         viewModelScope,
@@ -37,14 +41,23 @@ class ReminderViewModel(
         category: String
     ) {
         viewModelScope.launch {
-            repository.insert(
-                ReminderEntity(
-                    title = title,
-                    description = description,
-                    reminderTime = reminderTime,
-                    repeatType = repeatType,
-                    category = category
-                )
+            val reminder = ReminderEntity(
+                title = title,
+                description = description,
+                reminderTime = reminderTime,
+                repeatType = repeatType,
+                category = category
+            )
+
+            val generatedId = repository.insert(reminder)
+
+            val savedReminder = reminder.copy(
+                id = generatedId.toInt()
+            )
+
+            ReminderAlarmScheduler.schedule(
+                getApplication(),
+                savedReminder
             )
         }
     }
@@ -52,17 +65,37 @@ class ReminderViewModel(
     fun updateReminder(reminder: ReminderEntity) {
         viewModelScope.launch {
             repository.update(reminder)
+
+            ReminderAlarmScheduler.cancel(
+                getApplication(),
+                reminder.id
+            )
+
+            ReminderAlarmScheduler.schedule(
+                getApplication(),
+                reminder
+            )
         }
     }
 
     fun deleteReminder(reminder: ReminderEntity) {
         viewModelScope.launch {
+            ReminderAlarmScheduler.cancel(
+                getApplication(),
+                reminder.id
+            )
+
             repository.delete(reminder)
         }
     }
 
     fun completeReminder(reminder: ReminderEntity) {
         viewModelScope.launch {
+            ReminderAlarmScheduler.cancel(
+                getApplication(),
+                reminder.id
+            )
+
             repository.update(
                 reminder.copy(isCompleted = true)
             )
@@ -71,6 +104,7 @@ class ReminderViewModel(
 }
 
 class ReminderViewModelFactory(
+    private val application: Application,
     private val repository: ReminderRepository
 ) : ViewModelProvider.Factory {
 
@@ -79,7 +113,10 @@ class ReminderViewModelFactory(
         modelClass: Class<T>
     ): T {
         if (modelClass.isAssignableFrom(ReminderViewModel::class.java)) {
-            return ReminderViewModel(repository) as T
+            return ReminderViewModel(
+                application,
+                repository
+            ) as T
         }
 
         throw IllegalArgumentException("Unknown ViewModel class")
