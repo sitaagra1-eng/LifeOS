@@ -21,6 +21,26 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE completed = 1 ORDER BY createdAt DESC")
     fun getCompletedTasks(): Flow<List<TaskEntity>>
 
+    @Query("SELECT COUNT(*) FROM tasks")
+    fun getTotalTaskCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE completed = 1")
+    fun getCompletedTaskCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE completed = 0")
+    fun getPendingTaskCount(): Flow<Int>
+
+    @Query("""
+        SELECT COUNT(*) FROM tasks
+        WHERE completed = 1
+        AND createdAt >= :startTime
+        AND createdAt < :endTime
+    """)
+    fun getCompletedTasksBetween(
+        startTime: Long,
+        endTime: Long
+    ): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: TaskEntity)
 
