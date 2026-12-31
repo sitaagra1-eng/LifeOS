@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
@@ -28,6 +29,9 @@ fun FocusHistoryScreen(
 ) {
 
     val sessions by viewModel.allSessions.collectAsStateWithLifecycle()
+
+    val totalFocusMinutes by
+        viewModel.totalFocusMinutes.collectAsStateWithLifecycle()
 
     val completedSessions = sessions.filter {
         it.isCompleted
@@ -79,13 +83,13 @@ fun FocusHistoryScreen(
 
             Column {
                 Text(
-                    "Total Focus Time",
+                    text = "Total Focus Time",
                     color = TextSecondary,
                     fontSize = 12.sp
                 )
 
                 Text(
-                    "${viewModel.totalFocusMinutes.value} minutes",
+                    text = "$totalFocusMinutes minutes",
                     color = TextPrimary,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold
@@ -123,13 +127,13 @@ fun FocusHistoryScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    "No completed sessions yet",
+                    text = "No completed sessions yet",
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    "Your completed sessions will appear here.",
+                    text = "Your completed sessions will appear here.",
                     color = TextSecondary,
                     fontSize = 12.sp
                 )
@@ -138,11 +142,12 @@ fun FocusHistoryScreen(
         } else {
 
             LazyColumn(
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
                 items(
-                    completedSessions,
+                    items = completedSessions,
                     key = { it.id }
                 ) { session ->
 
@@ -158,29 +163,42 @@ fun FocusHistoryScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
 
                             Text(
-                                session.title,
+                                text = session.title,
                                 color = TextPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 modifier = Modifier.weight(1f)
                             )
 
-                            Text(
-                                "Completed",
-                                color = SuccessGreen,
-                                fontSize = 11.sp
-                            )
+                            IconButton(
+                                onClick = {
+                                    viewModel.deleteSession(session)
+                                }
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Delete session",
+                                    tint = AccentPink
+                                )
+                            }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            "${session.sessionType} • ${session.completedMinutes} minutes",
+                            text = "Completed",
+                            color = SuccessGreen,
+                            fontSize = 11.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "${session.sessionType} • ${session.completedMinutes} minutes",
                             color = PurplePrimary,
                             fontSize = 12.sp
                         )
@@ -190,10 +208,12 @@ fun FocusHistoryScreen(
                         val date = SimpleDateFormat(
                             "dd MMM yyyy, hh:mm a",
                             Locale.getDefault()
-                        ).format(Date(session.completedAt ?: session.startedAt))
+                        ).format(
+                            Date(session.completedAt ?: session.startedAt)
+                        )
 
                         Text(
-                            date,
+                            text = date,
                             color = TextSecondary,
                             fontSize = 11.sp
                         )
