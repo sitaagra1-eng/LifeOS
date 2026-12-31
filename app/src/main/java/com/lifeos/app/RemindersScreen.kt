@@ -34,6 +34,10 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
     var showDialog by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf("All") }
 
+    val exactAlarmPermission = remember {
+        mutableStateOf(viewModel.hasExactAlarmPermission())
+    }
+
     val filteredReminders = when (selectedFilter) {
         "Active" -> reminders.filter { !it.isCompleted }
         "Completed" -> reminders.filter { it.isCompleted }
@@ -62,6 +66,40 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
             fontSize = 14.sp
         )
 
+        Spacer(Modifier.height(12.dp))
+
+        if (!exactAlarmPermission.value) {
+            OutlinedButton(
+                onClick = {
+                    viewModel.requestExactAlarmPermission()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    Icons.Default.Alarm,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Enable Precise Reminders")
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = SuccessGreen
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Precise alarm access enabled",
+                    color = SuccessGreen,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
         Spacer(Modifier.height(22.dp))
 
         Row(
@@ -70,7 +108,11 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Your reminders", color = TextPrimary, fontSize = 19.sp)
+                Text(
+                    "Your reminders",
+                    color = TextPrimary,
+                    fontSize = 19.sp
+                )
                 Text(
                     "${reminders.count { !it.isCompleted }} active",
                     color = TextSecondary,
@@ -172,7 +214,9 @@ fun RemindersScreen(viewModel: ReminderViewModel) {
                                 )
                             }
 
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 if (!reminder.isCompleted) {
                                     IconButton(
                                         onClick = {
@@ -374,7 +418,10 @@ private fun NewReminderDialog(
                     )
                 }
 
-                if (timeSelected && selectedTime <= System.currentTimeMillis()) {
+                if (
+                    timeSelected &&
+                    selectedTime <= System.currentTimeMillis()
+                ) {
                     Text(
                         "Please select a future date and time.",
                         color = Color(0xFFFF7B8B),
