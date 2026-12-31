@@ -34,6 +34,12 @@ class FocusSessionViewModel(
         0
     )
 
+    val completedFocusSessions = allSessions.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
+
     private val _secondsRemaining = MutableStateFlow(0)
     val secondsRemaining = _secondsRemaining.asStateFlow()
 
