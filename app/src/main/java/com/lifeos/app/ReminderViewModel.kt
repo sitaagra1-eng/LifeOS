@@ -33,6 +33,18 @@ class ReminderViewModel(
         emptyList()
     )
 
+    fun hasExactAlarmPermission(): Boolean {
+        return ReminderAlarmScheduler.canScheduleExactAlarms(
+            getApplication()
+        )
+    }
+
+    fun requestExactAlarmPermission() {
+        ReminderAlarmScheduler.openExactAlarmSettings(
+            getApplication()
+        )
+    }
+
     fun addReminder(
         title: String,
         description: String,
@@ -64,12 +76,12 @@ class ReminderViewModel(
 
     fun updateReminder(reminder: ReminderEntity) {
         viewModelScope.launch {
-            repository.update(reminder)
-
             ReminderAlarmScheduler.cancel(
                 getApplication(),
                 reminder.id
             )
+
+            repository.update(reminder)
 
             ReminderAlarmScheduler.schedule(
                 getApplication(),
