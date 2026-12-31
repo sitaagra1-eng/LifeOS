@@ -16,6 +16,22 @@ class TaskRepository(
     val completedTasks: Flow<List<TaskEntity>> =
         taskDao.getCompletedTasks()
 
+    val totalTaskCount: Flow<Int> =
+        taskDao.getTotalTaskCount()
+
+    val completedTaskCount: Flow<Int> =
+        taskDao.getCompletedTaskCount()
+
+    val pendingTaskCount: Flow<Int> =
+        taskDao.getPendingTaskCount()
+
+    fun getCompletedTasksBetween(
+        startTime: Long,
+        endTime: Long
+    ): Flow<Int> {
+        return taskDao.getCompletedTasksBetween(startTime, endTime)
+    }
+
     suspend fun insert(task: TaskEntity) {
         taskDao.insertTask(task)
     }
