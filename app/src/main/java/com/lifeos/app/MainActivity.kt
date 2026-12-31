@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var goalViewModel: GoalViewModel
     private lateinit var reminderViewModel: ReminderViewModel
     private lateinit var focusSessionViewModel: FocusSessionViewModel
+    private lateinit var expenseViewModel: ExpenseViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +46,8 @@ class MainActivity : ComponentActivity() {
         val reminderRepository = ReminderRepository(database.reminderDao())
         val focusSessionRepository =
             FocusSessionRepository(database.focusSessionDao())
+        val expenseRepository =
+            ExpenseRepository(database.expenseDao())
 
         taskViewModel = ViewModelProvider(
             this,
@@ -71,14 +74,20 @@ class MainActivity : ComponentActivity() {
             FocusSessionViewModelFactory(focusSessionRepository)
         )[FocusSessionViewModel::class.java]
 
+        expenseViewModel = ViewModelProvider(
+            this,
+            ExpenseViewModelFactory(expenseRepository)
+        )[ExpenseViewModel::class.java]
+
         setContent {
             LifeOSTheme {
                 LifeOSApp(
-                    taskViewModel,
-                    noteViewModel,
-                    goalViewModel,
-                    reminderViewModel,
-                    focusSessionViewModel
+                    taskViewModel = taskViewModel,
+                    noteViewModel = noteViewModel,
+                    goalViewModel = goalViewModel,
+                    reminderViewModel = reminderViewModel,
+                    focusSessionViewModel = focusSessionViewModel,
+                    expenseViewModel = expenseViewModel
                 )
             }
         }
@@ -91,7 +100,8 @@ fun LifeOSApp(
     noteViewModel: NoteViewModel,
     goalViewModel: GoalViewModel,
     reminderViewModel: ReminderViewModel,
-    focusSessionViewModel: FocusSessionViewModel
+    focusSessionViewModel: FocusSessionViewModel,
+    expenseViewModel: ExpenseViewModel
 ) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -104,6 +114,7 @@ fun LifeOSApp(
         "Goals",
         "Reminders",
         "Focus",
+        "Money",
         "Insights",
         "Profile"
     )
@@ -116,6 +127,7 @@ fun LifeOSApp(
         Icons.Default.Flag,
         Icons.Default.Notifications,
         Icons.Default.Timer,
+        Icons.Default.AccountBalanceWallet,
         Icons.Default.BarChart,
         Icons.Default.Person
     )
@@ -128,6 +140,7 @@ fun LifeOSApp(
                 contentColor = TextPrimary
             ) {
                 tabs.forEachIndexed { index, title ->
+
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
@@ -138,7 +151,11 @@ fun LifeOSApp(
                             )
                         },
                         label = {
-                            Text(title, fontSize = 8.sp)
+                            Text(
+                                title,
+                                fontSize = 8.sp,
+                                maxLines = 1
+                            )
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = PurplePrimary,
@@ -158,6 +175,7 @@ fun LifeOSApp(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+
             when (selectedTab) {
                 0 -> HomeScreen(taskViewModel)
                 1 -> PlannerScreen()
@@ -166,8 +184,9 @@ fun LifeOSApp(
                 4 -> GoalsScreen(goalViewModel)
                 5 -> RemindersScreen(reminderViewModel)
                 6 -> FocusScreen(focusSessionViewModel)
-                7 -> InsightsScreen()
-                8 -> ProfileScreen()
+                7 -> ExpensesScreen(expenseViewModel)
+                8 -> InsightsScreen()
+                9 -> ProfileScreen()
             }
         }
     }
