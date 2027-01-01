@@ -125,13 +125,9 @@ fun FileScreen(
                 name = fileName,
                 uri = it.toString(),
                 mimeType = mimeType,
-                size = fileSize
+                size = fileSize,
+                folderId = currentFolderId
             )
-
-            // Place the newly imported file in the current folder.
-            if (currentFolderId != null) {
-                // Updated in the next UI refresh if needed.
-            }
         }
     }
 
@@ -354,7 +350,10 @@ fun FileScreen(
                         }
 
                         IconButton(
-                            onClick = { fileToMove = file }
+                            onClick = {
+                                moveTargetFolderId = file.folderId
+                                fileToMove = file
+                            }
                         ) {
                             Icon(
                                 Icons.Default.DriveFileMove,
@@ -430,7 +429,6 @@ fun FileScreen(
         }
     }
 
-    // Create folder dialog
     if (showCreateFolderDialog) {
         AlertDialog(
             onDismissRequest = { showCreateFolderDialog = false },
@@ -469,7 +467,6 @@ fun FileScreen(
         )
     }
 
-    // Move file dialog
     fileToMove?.let { file ->
         AlertDialog(
             onDismissRequest = { fileToMove = null },
@@ -484,7 +481,14 @@ fun FileScreen(
                                 moveTargetFolderId = null
                             }
                         ) {
-                            Icon(Icons.Default.Folder, contentDescription = null)
+                            Icon(
+                                if (moveTargetFolderId == null) {
+                                    Icons.Default.RadioButtonChecked
+                                } else {
+                                    Icons.Default.Folder
+                                },
+                                contentDescription = null
+                            )
                             Spacer(Modifier.width(8.dp))
                             Text("Root folder")
                         }
@@ -513,9 +517,7 @@ fun FileScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.updateFile(
-                            file.copy(folderId = moveTargetFolderId)
-                        )
+                        viewModel.moveFile(file, moveTargetFolderId)
                         fileToMove = null
                     }
                 ) {
