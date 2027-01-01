@@ -27,7 +27,9 @@ import java.util.Locale
 @Composable
 fun FileScreen(
     viewModel: FileViewModel,
-    folderViewModel: FileFolderViewModel
+    folderViewModel: FileFolderViewModel,
+    initialSelectedCategory: String? = null,
+    initialSelectedId: Int? = null
 ) {
     val context = LocalContext.current
 
@@ -46,6 +48,43 @@ fun FileScreen(
 
     var fileToMove by remember { mutableStateOf<FileEntity?>(null) }
     var moveTargetFolderId by remember { mutableStateOf<Int?>(null) }
+
+    var openedInitialItem by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialSelectedCategory, initialSelectedId, files, allFolders) {
+        if (openedInitialItem || initialSelectedId == null) return@LaunchedEffect
+
+        when (initialSelectedCategory) {
+            "Files" -> {
+                val file = files.firstOrNull { it.id == initialSelectedId }
+                if (file != null) {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(Uri.parse(file.uri), file.mimeType)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            context,
+                            "Unable to open this file",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    currentFolderId = file.folderId
+                    openedInitialItem = true
+                }
+            }
+
+            "Folders" -> {
+                val folder = allFolders.firstOrNull { it.id == initialSelectedId }
+                if (folder != null) {
+                    currentFolderId = folder.id
+                    openedInitialItem = true
+                }
+            }
+        }
+    }
 
     val foldersFlow = remember(currentFolderId) {
         if (currentFolderId == null) {
@@ -476,26 +515,4 @@ fun FileScreen(
             dismissButton = {
                 TextButton(onClick = { fileToMove = null }) {
                     Text("Cancel")
-                }
-            }
-        )
-    }
-}
-
-private fun formatFileSize(size: Long): String {
-    if (size <= 0L) return "Unknown size"
-
-    return when {
-        size < 1024 -> "$size B"
-        size < 1024 * 1024 ->
-            String.format(Locale.US, "%.1f KB", size / 1024.0)
-        size < 1024L * 1024L * 1024L ->
-            String.format(Locale.US, "%.1f MB", size / (1024.0 * 1024.0))
-        else ->
-            String.format(
-                Locale.US,
-                "%.2f GB",
-                size / (1024.0 * 1024.0 * 1024.0)
-            )
-    }
-}
+            
