@@ -40,7 +40,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 "LifeOS Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for scheduled reminders"
+                this.description = "Notifications for scheduled reminders"
             }
 
             notificationManager.createNotificationChannel(channel)
