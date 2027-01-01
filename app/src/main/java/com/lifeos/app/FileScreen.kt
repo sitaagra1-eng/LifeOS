@@ -536,6 +536,26 @@ fun FileScreen(
                                     Icons.Default.RadioButtonChecked
                                 } else {
                                     Icons.Default.Folder
+                                },
+                                contentDescription = null
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+                            Text("Root folder")
+                        }
+                    }
+
+                    items(allFolders, key = { it.id }) { folder ->
+                        TextButton(
+                            onClick = { moveTargetFolderId = folder.id }
+                        ) {
+                            Icon(
+                                if (moveTargetFolderId == folder.id) {
+                                    Icons.Default.RadioButtonChecked
+                                } else {
+                                    Icons.Default.Folder
+                                },
+                                contentDescription = null
                             )
 
                             Spacer(Modifier.width(8.dp))
