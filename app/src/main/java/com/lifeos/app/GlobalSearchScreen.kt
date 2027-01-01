@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.flowOf
 import java.util.Locale
 
 private data class SearchResult(
@@ -38,6 +39,8 @@ fun GlobalSearchScreen(
     goalViewModel: GoalViewModel,
     reminderViewModel: ReminderViewModel,
     expenseViewModel: ExpenseViewModel,
+    fileViewModel: FileViewModel? = null,
+    folderViewModel: FileFolderViewModel? = null,
     onBack: () -> Unit = {},
     onResultClick: (String, Int) -> Unit = { _, _ -> }
 ) {
@@ -47,15 +50,32 @@ fun GlobalSearchScreen(
     val reminders by reminderViewModel.allReminders.collectAsStateWithLifecycle()
     val transactions by expenseViewModel.allTransactions.collectAsStateWithLifecycle()
 
+    val filesFlow = remember(fileViewModel) {
+        fileViewModel?.allFiles ?: flowOf(emptyList())
+    }
+
+    val foldersFlow = remember(folderViewModel) {
+        folderViewModel?.allFolders ?: flowOf(emptyList())
+    }
+
+    val files by filesFlow.collectAsStateWithLifecycle(
+        initialValue = emptyList()
+    )
+
+    val folders by foldersFlow.collectAsStateWithLifecycle(
+        initialValue = emptyList()
+    )
+
     var query by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("All") }
 
     val filters = listOf(
-        "All", "Tasks", "Notes", "Goals", "Reminders", "Money"
+        "All", "Tasks", "Notes", "Goals",
+        "Reminders", "Money", "Files", "Folders"
     )
 
     val allResults = remember(
-        tasks, notes, goals, reminders, transactions
+        tasks, notes, goals, reminders, transactions, files, folders
     ) {
         buildList {
             tasks.forEach { task ->
@@ -123,6 +143,40 @@ fun GlobalSearchScreen(
                             Icons.Default.TrendingDown
                         },
                         searchableText = "${transaction.title} ${transaction.description} ${transaction.category} ${transaction.type}"
+                    )
+                )
+            }
+
+            files.forEach { file ->
+                val folderName = folders
+                    .firstOrNull { it.id == file.folderId }
+                    ?.name
+
+                add(
+                    SearchResult(
+                        id = file.id,
+                        title = file.name,
+                        subtitle = folderName ?: "Root folder",
+                        category = "Files",
+                        icon = Icons.Default.InsertDriveFile,
+                        searchableText = "${file.name} ${file.mimeType} ${folderName ?: ""}"
+                    )
+                )
+            }
+
+            folders.forEach { folder ->
+                val parentName = folders
+                    .firstOrNull { it.id == folder.parentFolderId }
+                    ?.name
+
+                add(
+                    SearchResult(
+                        id = folder.id,
+                        title = folder.name,
+                        subtitle = parentName ?: "Main folder",
+                        category = "Folders",
+                        icon = Icons.Default.Folder,
+                        searchableText = "${folder.name} ${parentName ?: ""}"
                     )
                 )
             }
@@ -237,13 +291,13 @@ fun GlobalSearchScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            filters.take(3).forEach { filter ->
+            filters.take(4).forEach { filter ->
                 FilterChip(
                     selected = selectedFilter == filter,
                     onClick = { selectedFilter = filter },
-                    label = { Text(filter, fontSize = 11.sp) },
+                    label = { Text(filter, fontSize = 10.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PurplePrimary.copy(alpha = 0.2f),
                         selectedLabelColor = PurplePrimary,
@@ -255,13 +309,13 @@ fun GlobalSearchScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            filters.drop(3).forEach { filter ->
+            filters.drop(4).forEach { filter ->
                 FilterChip(
                     selected = selectedFilter == filter,
                     onClick = { selectedFilter = filter },
-                    label = { Text(filter, fontSize = 11.sp) },
+                    label = { Text(filter, fontSize = 10.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PurplePrimary.copy(alpha = 0.2f),
                         selectedLabelColor = PurplePrimary,
