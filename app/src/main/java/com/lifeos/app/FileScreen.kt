@@ -52,11 +52,14 @@ fun FileScreen(
     var openedInitialItem by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialSelectedCategory, initialSelectedId, files, allFolders) {
-        if (openedInitialItem || initialSelectedId == null) return@LaunchedEffect
+        if (openedInitialItem || initialSelectedId == null) {
+            return@LaunchedEffect
+        }
 
         when (initialSelectedCategory) {
             "Files" -> {
                 val file = files.firstOrNull { it.id == initialSelectedId }
+
                 if (file != null) {
                     try {
                         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -71,6 +74,7 @@ fun FileScreen(
                             Toast.LENGTH_SHORT
                         ).show()
                     }
+
                     currentFolderId = file.folderId
                     openedInitialItem = true
                 }
@@ -78,6 +82,7 @@ fun FileScreen(
 
             "Folders" -> {
                 val folder = allFolders.firstOrNull { it.id == initialSelectedId }
+
                 if (folder != null) {
                     currentFolderId = folder.id
                     openedInitialItem = true
@@ -134,6 +139,7 @@ fun FileScreen(
                     if (nameIndex >= 0) {
                         fileName = cursor.getString(nameIndex) ?: "Unknown file"
                     }
+
                     if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
                         fileSize = cursor.getLong(sizeIndex)
                     }
@@ -168,6 +174,7 @@ fun FileScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     "${files.size} saved files • ${allFolders.size} folders",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -175,7 +182,10 @@ fun FileScreen(
             }
 
             IconButton(onClick = { showCreateFolderDialog = true }) {
-                Icon(Icons.Default.CreateNewFolder, contentDescription = "Create folder")
+                Icon(
+                    Icons.Default.CreateNewFolder,
+                    contentDescription = "Create folder"
+                )
             }
 
             FilledIconButton(onClick = { filePicker.launch(arrayOf("*/*")) }) {
@@ -200,7 +210,8 @@ fun FileScreen(
                 }
 
                 Text(
-                    allFolders.firstOrNull { it.id == currentFolderId }?.name ?: "Folder",
+                    allFolders.firstOrNull { it.id == currentFolderId }?.name
+                        ?: "Folder",
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -211,7 +222,9 @@ fun FileScreen(
             onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Search files and folders...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            leadingIcon = {
+                Icon(Icons.Default.Search, contentDescription = null)
+            },
             singleLine = true,
             shape = RoundedCornerShape(16.dp)
         )
@@ -272,7 +285,9 @@ fun FileScreen(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(30.dp)
                             )
+
                             Spacer(Modifier.width(12.dp))
+
                             Text(
                                 folder.name,
                                 fontWeight = FontWeight.SemiBold,
@@ -286,13 +301,19 @@ fun FileScreen(
                                 renamedFolderName = folder.name
                             }
                         ) {
-                            Icon(Icons.Default.Edit, contentDescription = "Rename folder")
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Rename folder"
+                            )
                         }
 
                         IconButton(
                             onClick = { folderViewModel.deleteFolder(folder) }
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete folder")
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete folder"
+                            )
                         }
 
                         Icon(
@@ -314,8 +335,13 @@ fun FileScreen(
                             .clickable {
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(Uri.parse(file.uri), file.mimeType)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        setDataAndType(
+                                            Uri.parse(file.uri),
+                                            file.mimeType
+                                        )
+                                        addFlags(
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        )
                                     }
                                     context.startActivity(intent)
                                 } catch (_: Exception) {
@@ -339,7 +365,12 @@ fun FileScreen(
                         Spacer(Modifier.width(10.dp))
 
                         Column(Modifier.weight(1f)) {
-                            Text(file.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(
+                                file.name,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+
                             Text(
                                 formatFileSize(file.size),
                                 style = MaterialTheme.typography.bodySmall,
@@ -353,21 +384,32 @@ fun FileScreen(
                                 fileToMove = file
                             }
                         ) {
-                            Icon(Icons.Default.DriveFileMove, contentDescription = "Move file")
+                            Icon(
+                                Icons.Default.DriveFileMove,
+                                contentDescription = "Move file"
+                            )
                         }
 
-                        IconButton(onClick = { viewModel.toggleFavourite(file) }) {
+                        IconButton(
+                            onClick = { viewModel.toggleFavourite(file) }
+                        ) {
                             Icon(
                                 if (file.isFavourite) Icons.Default.Favorite
                                 else Icons.Default.FavoriteBorder,
                                 contentDescription = "Toggle favourite",
-                                tint = if (file.isFavourite) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (file.isFavourite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
 
                         IconButton(onClick = { viewModel.deleteFile(file) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete file")
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete file"
+                            )
                         }
                     }
                 }
@@ -381,18 +423,23 @@ fun FileScreen(
                             .padding(35.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
                             Icon(
                                 Icons.Default.FolderOpen,
                                 contentDescription = null,
                                 modifier = Modifier.size(52.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+
                             Spacer(Modifier.height(12.dp))
+
                             Text(
                                 "Nothing here yet",
                                 style = MaterialTheme.typography.titleMedium
                             )
+
                             Text(
                                 "Create a folder or import a file.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -420,7 +467,10 @@ fun FileScreen(
                 TextButton(
                     onClick = {
                         if (newFolderName.isNotBlank()) {
-                            folderViewModel.createFolder(newFolderName, currentFolderId)
+                            folderViewModel.createFolder(
+                                newFolderName,
+                                currentFolderId
+                            )
                             newFolderName = ""
                             showCreateFolderDialog = false
                         }
@@ -478,41 +528,11 @@ fun FileScreen(
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
                     item {
-                        TextButton(onClick = { moveTargetFolderId = null }) {
+                        TextButton(
+                            onClick = { moveTargetFolderId = null }
+                        ) {
                             Icon(
-                                if (moveTargetFolderId == null) Icons.Default.RadioButtonChecked
-                                else Icons.Default.Folder,
-                                contentDescription = null
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Root folder")
-                        }
-                    }
-
-                    items(allFolders, key = { it.id }) { folder ->
-                        TextButton(onClick = { moveTargetFolderId = folder.id }) {
-                            Icon(
-                                if (moveTargetFolderId == folder.id) Icons.Default.RadioButtonChecked
-                                else Icons.Default.Folder,
-                                contentDescription = null
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(folder.name)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.moveFile(file, moveTargetFolderId)
-                        fileToMove = null
-                    }
-                ) {
-                    Text("Move")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { fileToMove = null }) {
-                    Text("Cancel")
-            
+                                if (moveTargetFolderId == null) {
+                                    Icons.Default.RadioButtonChecked
+                                } else {
+                                    Icons.Default.Folder
