@@ -38,36 +38,35 @@ class MainActivity : ComponentActivity() {
         val focusSessionRepository =
             FocusSessionRepository(database.focusSessionDao())
         val expenseRepository = ExpenseRepository(database.expenseDao())
+        val fileRepository = FileRepository(database.fileDao())
 
         val taskViewModel = ViewModelProvider(
-            this,
-            TaskViewModelFactory(taskRepository)
+            this, TaskViewModelFactory(taskRepository)
         )[TaskViewModel::class.java]
 
         val noteViewModel = ViewModelProvider(
-            this,
-            NoteViewModelFactory(noteRepository)
+            this, NoteViewModelFactory(noteRepository)
         )[NoteViewModel::class.java]
 
         val goalViewModel = ViewModelProvider(
-            this,
-            GoalViewModelFactory(goalRepository)
+            this, GoalViewModelFactory(goalRepository)
         )[GoalViewModel::class.java]
 
         val reminderViewModel = ViewModelProvider(
-            this,
-            ReminderViewModelFactory(application, reminderRepository)
+            this, ReminderViewModelFactory(application, reminderRepository)
         )[ReminderViewModel::class.java]
 
         val focusSessionViewModel = ViewModelProvider(
-            this,
-            FocusSessionViewModelFactory(focusSessionRepository)
+            this, FocusSessionViewModelFactory(focusSessionRepository)
         )[FocusSessionViewModel::class.java]
 
         val expenseViewModel = ViewModelProvider(
-            this,
-            ExpenseViewModelFactory(expenseRepository)
+            this, ExpenseViewModelFactory(expenseRepository)
         )[ExpenseViewModel::class.java]
+
+        val fileViewModel = ViewModelProvider(
+            this, FileViewModelFactory(fileRepository)
+        )[FileViewModel::class.java]
 
         setContent {
             LifeOSTheme {
@@ -77,7 +76,8 @@ class MainActivity : ComponentActivity() {
                     goalViewModel = goalViewModel,
                     reminderViewModel = reminderViewModel,
                     focusSessionViewModel = focusSessionViewModel,
-                    expenseViewModel = expenseViewModel
+                    expenseViewModel = expenseViewModel,
+                    fileViewModel = fileViewModel
                 )
             }
         }
@@ -91,7 +91,8 @@ fun LifeOSApp(
     goalViewModel: GoalViewModel,
     reminderViewModel: ReminderViewModel,
     focusSessionViewModel: FocusSessionViewModel,
-    expenseViewModel: ExpenseViewModel
+    expenseViewModel: ExpenseViewModel,
+    fileViewModel: FileViewModel
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
@@ -100,16 +101,8 @@ fun LifeOSApp(
     var selectedRecordId by remember { mutableIntStateOf(-1) }
 
     val tabNames = listOf(
-        "Home",
-        "Planner",
-        "Tasks",
-        "Notes",
-        "Goals",
-        "Reminders",
-        "Focus",
-        "Money",
-        "Insights",
-        "Profile"
+        "Home", "Planner", "Tasks", "Notes", "Goals",
+        "Reminders", "Focus", "Money", "Files", "Insights", "Profile"
     )
 
     val tabIcons = listOf(
@@ -121,6 +114,7 @@ fun LifeOSApp(
         Icons.Default.Notifications,
         Icons.Default.Timer,
         Icons.Default.AccountBalanceWallet,
+        Icons.Default.Folder,
         Icons.Default.Insights,
         Icons.Default.Person
     )
@@ -154,10 +148,7 @@ fun LifeOSApp(
                                 }
                             },
                             icon = {
-                                Icon(
-                                    imageVector = tabIcons[index],
-                                    contentDescription = name
-                                )
+                                Icon(tabIcons[index], contentDescription = name)
                             },
                             label = {
                                 Text(name, fontSize = 9.sp)
@@ -180,30 +171,22 @@ fun LifeOSApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    if (isSearchOpen) {
-                        PaddingValues(0.dp)
-                    } else {
-                        padding
-                    }
+                    if (isSearchOpen) PaddingValues(0.dp) else padding
                 )
                 .background(NavyBackground)
         ) {
 
             if (isSearchOpen) {
-
                 GlobalSearchScreen(
                     taskViewModel = taskViewModel,
                     noteViewModel = noteViewModel,
                     goalViewModel = goalViewModel,
                     reminderViewModel = reminderViewModel,
                     expenseViewModel = expenseViewModel,
-
                     onBack = {
                         isSearchOpen = false
                     },
-
                     onResultClick = { category, id ->
-
                         selectedRecordCategory = category
                         selectedRecordId = id
 
@@ -219,17 +202,11 @@ fun LifeOSApp(
                         isSearchOpen = false
                     }
                 )
-
             } else {
-
                 when (selectedTab) {
-
-                    0 -> HomeScreen(
-                        viewModel = taskViewModel,
-                        onSearchClick = {
-                            isSearchOpen = true
-                        }
-                    )
+                    0 -> HomeScreen(taskViewModel) {
+                        isSearchOpen = true
+                    }
 
                     1 -> PlannerScreen()
 
@@ -261,9 +238,7 @@ fun LifeOSApp(
                         }
                     )
 
-                    6 -> FocusScreen(
-                        viewModel = focusSessionViewModel
-                    )
+                    6 -> FocusScreen(focusSessionViewModel)
 
                     7 -> ExpensesScreen(
                         viewModel = expenseViewModel,
@@ -272,13 +247,17 @@ fun LifeOSApp(
                         }
                     )
 
-                    8 -> InsightsScreen(
+                    8 -> FileScreen(
+                        viewModel = fileViewModel
+                    )
+
+                    9 -> InsightsScreen(
                         taskViewModel = taskViewModel,
                         goalViewModel = goalViewModel,
                         focusSessionViewModel = focusSessionViewModel
                     )
 
-                    9 -> ProfileScreen()
+                    10 -> ProfileScreen()
                 }
             }
         }
@@ -308,7 +287,6 @@ fun HomeScreen(
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -366,28 +344,28 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     StatCard(
-                        label = "TOTAL TASKS",
-                        value = tasks.size.toString(),
-                        icon = Icons.Default.Assignment,
-                        modifier = Modifier.weight(1f)
+                        "TOTAL TASKS",
+                        tasks.size.toString(),
+                        Icons.Default.Assignment,
+                        Modifier.weight(1f)
                     )
 
                     Spacer(Modifier.width(10.dp))
 
                     StatCard(
-                        label = "COMPLETED",
-                        value = completedTasks.toString(),
-                        icon = Icons.Default.CheckCircle,
-                        modifier = Modifier.weight(1f)
+                        "COMPLETED",
+                        completedTasks.toString(),
+                        Icons.Default.CheckCircle,
+                        Modifier.weight(1f)
                     )
 
                     Spacer(Modifier.width(10.dp))
 
                     StatCard(
-                        label = "PENDING",
-                        value = pendingTasks.toString(),
-                        icon = Icons.Default.PendingActions,
-                        modifier = Modifier.weight(1f)
+                        "PENDING",
+                        pendingTasks.toString(),
+                        Icons.Default.PendingActions,
+                        Modifier.weight(1f)
                     )
                 }
 
@@ -397,12 +375,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        "Task Progress",
-                        color = TextSecondary,
-                        fontSize = 13.sp
-                    )
-
+                    Text("Task Progress", color = TextSecondary, fontSize = 13.sp)
                     Text(
                         "${(progress * 100).toInt()}%",
                         color = PurplePrimary,
@@ -438,10 +411,7 @@ fun HomeScreen(
                 EmptyHomeCard()
             }
         } else {
-            items(
-                items = tasks.take(5),
-                key = { it.id }
-            ) { task ->
+            items(tasks.take(5), key = { it.id }) { task ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -456,29 +426,21 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = if (task.completed) {
+                        if (task.completed) {
                             Icons.Default.CheckCircle
                         } else {
                             Icons.Default.RadioButtonUnchecked
                         },
                         contentDescription = null,
-                        tint = if (task.completed) {
-                            SuccessGreen
-                        } else {
-                            PurplePrimary
-                        }
+                        tint = if (task.completed) SuccessGreen else PurplePrimary
                     )
 
                     Spacer(Modifier.width(12.dp))
 
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f)) {
                         Text(
                             task.title,
-                            color = if (task.completed) {
-                                TextSecondary
-                            } else {
-                                TextPrimary
-                            },
+                            color = if (task.completed) TextSecondary else TextPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
 
@@ -522,13 +484,10 @@ fun HomeScreen(
                     when {
                         tasks.isEmpty() ->
                             "Start by adding your first task."
-
                         pendingTasks == 0 ->
                             "Amazing! All your current tasks are completed."
-
                         completedTasks == 0 ->
                             "You have $pendingTasks pending tasks. Start with one small step."
-
                         else ->
                             "You have completed $completedTasks tasks. Keep building your momentum!"
                     },
