@@ -261,7 +261,14 @@ fun LifeOSApp(
 
                     8 -> FileScreen(
                         viewModel = fileViewModel,
-                        folderViewModel = fileFolderViewModel
+                        folderViewModel = fileFolderViewModel,
+                        initialSelectedCategory = selectedRecordCategory.takeIf {
+                            it == "Files" || it == "Folders"
+                        },
+                        initialSelectedId = selectedRecordId.takeIf {
+                            selectedRecordCategory == "Files" ||
+                            selectedRecordCategory == "Folders"
+                        }
                     )
 
                     9 -> InsightsScreen(
@@ -579,6 +586,4 @@ private fun EmptyHomeCard() {
             "Your tasks will appear here.",
             color = TextSecondary,
             fontSize = 12.sp
-        )
-    }
-}
+   
