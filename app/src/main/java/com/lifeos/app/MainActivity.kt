@@ -552,3 +552,63 @@ fun HomeScreen(
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    color = PurplePrimary,
+                    trackColor = NavySurface
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = "$completedTasks of ${tasks.size} tasks completed",
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(NavySurface)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = PurplePrimary,
+            modifier = Modifier.size(20.dp)
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            text = value,
+            color = TextPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = title,
+            color = TextSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
