@@ -536,3 +536,45 @@ fun FileScreen(
                                     Icons.Default.RadioButtonChecked
                                 } else {
                                     Icons.Default.Folder
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+                            Text(folder.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.moveFile(file, moveTargetFolderId)
+                        fileToMove = null
+                    }
+                ) {
+                    Text("Move")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { fileToMove = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+private fun formatFileSize(size: Long): String {
+    return when {
+        size < 1024 -> "$size B"
+        size < 1024 * 1024 -> String.format(
+            Locale.getDefault(), "%.1f KB", size / 1024.0
+        )
+        size < 1024L * 1024 * 1024 -> String.format(
+            Locale.getDefault(), "%.1f MB", size / (1024.0 * 1024.0)
+        )
+        else -> String.format(
+            Locale.getDefault(), "%.1f GB",
+            size / (1024.0 * 1024.0 * 1024.0)
+        )
+    }
+}
