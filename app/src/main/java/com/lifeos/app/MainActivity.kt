@@ -147,6 +147,7 @@ fun LifeOSApp(
                                     "Goals" -> 4
                                     "Reminders" -> 5
                                     "Money" -> 7
+                                    "Files", "Folders" -> 8
                                     else -> -1
                                 }
 
@@ -191,6 +192,8 @@ fun LifeOSApp(
                     goalViewModel = goalViewModel,
                     reminderViewModel = reminderViewModel,
                     expenseViewModel = expenseViewModel,
+                    fileViewModel = fileViewModel,
+                    folderViewModel = fileFolderViewModel,
                     onBack = {
                         isSearchOpen = false
                     },
@@ -204,6 +207,7 @@ fun LifeOSApp(
                             "Goals" -> 4
                             "Reminders" -> 5
                             "Money" -> 7
+                            "Files", "Folders" -> 8
                             else -> 0
                         }
 
