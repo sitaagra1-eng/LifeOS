@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
             FocusSessionRepository(database.focusSessionDao())
         val expenseRepository = ExpenseRepository(database.expenseDao())
         val fileRepository = FileRepository(database.fileDao())
+        val fileFolderRepository =
+            FileFolderRepository(database.fileFolderDao())
 
         val taskViewModel = ViewModelProvider(
             this, TaskViewModelFactory(taskRepository)
@@ -68,6 +70,10 @@ class MainActivity : ComponentActivity() {
             this, FileViewModelFactory(fileRepository)
         )[FileViewModel::class.java]
 
+        val fileFolderViewModel = ViewModelProvider(
+            this, FileFolderViewModelFactory(fileFolderRepository)
+        )[FileFolderViewModel::class.java]
+
         setContent {
             LifeOSTheme {
                 LifeOSApp(
@@ -77,7 +83,8 @@ class MainActivity : ComponentActivity() {
                     reminderViewModel = reminderViewModel,
                     focusSessionViewModel = focusSessionViewModel,
                     expenseViewModel = expenseViewModel,
-                    fileViewModel = fileViewModel
+                    fileViewModel = fileViewModel,
+                    fileFolderViewModel = fileFolderViewModel
                 )
             }
         }
@@ -92,7 +99,8 @@ fun LifeOSApp(
     reminderViewModel: ReminderViewModel,
     focusSessionViewModel: FocusSessionViewModel,
     expenseViewModel: ExpenseViewModel,
-    fileViewModel: FileViewModel
+    fileViewModel: FileViewModel,
+    fileFolderViewModel: FileFolderViewModel
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
@@ -248,7 +256,8 @@ fun LifeOSApp(
                     )
 
                     8 -> FileScreen(
-                        viewModel = fileViewModel
+                        viewModel = fileViewModel,
+                        folderViewModel = fileFolderViewModel
                     )
 
                     9 -> InsightsScreen(
