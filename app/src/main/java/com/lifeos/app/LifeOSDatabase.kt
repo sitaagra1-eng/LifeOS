@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         GoalEntity::class,
         ReminderEntity::class,
         FocusSessionEntity::class,
-        ExpenseEntity::class
+        ExpenseEntity::class,
+        FileEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class LifeOSDatabase : RoomDatabase() {
@@ -28,6 +29,7 @@ abstract class LifeOSDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun focusSessionDao(): FocusSessionDao
     abstract fun expenseDao(): ExpenseDao
+    abstract fun fileDao(): FileDao
 
     companion object {
 
@@ -143,6 +145,26 @@ abstract class LifeOSDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS files (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        uri TEXT NOT NULL,
+                        mimeType TEXT NOT NULL,
+                        size INTEGER NOT NULL,
+                        folderId INTEGER,
+                        isFavourite INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): LifeOSDatabase {
             return INSTANCE ?: synchronized(this) {
 
@@ -157,7 +179,8 @@ abstract class LifeOSDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
-                        MIGRATION_6_7
+                        MIGRATION_6_7,
+                        MIGRATION_7_8
                     )
                     .build()
 
