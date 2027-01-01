@@ -1,3 +1,4 @@
+
 package com.lifeos.app
 
 import androidx.lifecycle.ViewModel
@@ -39,7 +40,8 @@ class FileViewModel(
         name: String,
         uri: String,
         mimeType: String,
-        size: Long
+        size: Long,
+        folderId: Int? = null
     ) {
         if (name.isBlank() || uri.isBlank()) return
 
@@ -49,7 +51,8 @@ class FileViewModel(
                     name = name.trim(),
                     uri = uri,
                     mimeType = mimeType,
-                    size = size
+                    size = size,
+                    folderId = folderId
                 )
             )
         }
@@ -58,6 +61,14 @@ class FileViewModel(
     fun updateFile(file: FileEntity) {
         viewModelScope.launch {
             repository.update(file)
+        }
+    }
+
+    fun moveFile(file: FileEntity, folderId: Int?) {
+        viewModelScope.launch {
+            repository.update(
+                file.copy(folderId = folderId)
+            )
         }
     }
 
