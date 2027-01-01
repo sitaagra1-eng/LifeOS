@@ -586,4 +586,6 @@ private fun EmptyHomeCard() {
             "Your tasks will appear here.",
             color = TextSecondary,
             fontSize = 12.sp
-   
+        )
+    }
+}
