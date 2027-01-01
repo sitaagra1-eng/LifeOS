@@ -552,3 +552,184 @@ fun HomeScreen(
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(20.dp)),
+                    color = PurplePrimary,
+                    trackColor = NavySurface
+                )
+            }
+        }
+
+        item {
+            Text(
+                "Your Tasks",
+                color = TextPrimary,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (tasks.isEmpty()) {
+            item {
+                EmptyHomeCard()
+            }
+        } else {
+            items(tasks.take(5), key = { it.id }) { task ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(NavySurface)
+                        .clickable {
+                            viewModel.updateTask(
+                                task.copy(completed = !task.completed)
+                            )
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (task.completed) {
+                            Icons.Default.CheckCircle
+                        } else {
+                            Icons.Default.RadioButtonUnchecked
+                        },
+                        contentDescription = null,
+                        tint = if (task.completed) SuccessGreen else PurplePrimary
+                    )
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            task.title,
+                            color = if (task.completed) TextSecondary else TextPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Text(
+                            "${task.category} • ${task.priority}",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(NavyCard)
+                    .padding(18.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = PurplePrimary
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        "LifeOS Insight",
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    when {
+                        tasks.isEmpty() ->
+                            "Start by adding your first task."
+                        pendingTasks == 0 ->
+                            "Amazing! All your current tasks are completed."
+                        completedTasks == 0 ->
+                            "You have $pendingTasks pending tasks. Start with one small step."
+                        else ->
+                            "You have completed $completedTasks tasks. Keep building your momentum!"
+                    },
+                    color = TextSecondary,
+                    fontSize = 13.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun StatCard(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(17.dp))
+            .background(NavyCard)
+            .padding(12.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = PurplePrimary,
+            modifier = Modifier.size(20.dp)
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            value,
+            color = TextPrimary,
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            label,
+            color = TextSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun EmptyHomeCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(NavySurface)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Default.TaskAlt,
+            contentDescription = null,
+            tint = PurplePrimary,
+            modifier = Modifier.size(35.dp)
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Text(
+            "No tasks yet",
+            color = TextPrimary,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "Your tasks will appear here.",
+            color = TextSecondary,
+            fontSize = 12.sp
+        )
+    }
+}
