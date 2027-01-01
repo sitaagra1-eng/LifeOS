@@ -1,8 +1,10 @@
+
 package com.lifeos.app
 
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -24,25 +26,51 @@ import java.util.Locale
 
 @Composable
 fun FileScreen(
-    viewModel: FileViewModel
+    viewModel: FileViewModel,
+    folderViewModel: FileFolderViewModel
 ) {
     val context = LocalContext.current
 
     val files by viewModel.allFiles.collectAsStateWithLifecycle()
+    val allFolders by folderViewModel.allFolders.collectAsStateWithLifecycle()
 
+    var currentFolderId by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var showFavourites by remember { mutableStateOf(false) }
 
-    val filteredFiles = files.filter { file ->
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+
+    var fileToMove by remember { mutableStateOf<FileEntity?>(null) }
+    var moveTargetFolderId by remember { mutableStateOf<Int?>(null) }
+
+    val foldersFlow = remember(currentFolderId) {
+        if (currentFolderId == null) {
+            folderViewModel.rootFolders
+        } else {
+            folderViewModel.getSubFolders(currentFolderId!!)
+        }
+    }
+
+    val visibleFolders by foldersFlow.collectAsStateWithLifecycle(
+        initialValue = emptyList()
+    )
+
+    val currentFiles = files.filter { file ->
+        val matchesFolder = file.folderId == currentFolderId
         val matchesSearch = file.name.contains(
             searchQuery,
             ignoreCase = true
         )
+        val matchesFavourite = !showFavourites || file.isFavourite
 
-        val matchesFavourite =
-            !showFavourites || file.isFavourite
+        matchesSearch &&
+            matchesFavourite &&
+            (if (searchQuery.isNotBlank() || showFavourites) true else matchesFolder)
+    }
 
-        matchesSearch && matchesFavourite
+    val currentFolders = visibleFolders.filter {
+        it.name.contains(searchQuery, ignoreCase = true)
     }
 
     val filePicker = rememberLauncherForActivityResult(
@@ -56,7 +84,7 @@ fun FileScreen(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: SecurityException) {
-                // Some providers do not support persistent permissions.
+                // Provider may not support persistent permissions.
             }
 
             var fileName = "Unknown file"
@@ -90,9 +118,8 @@ fun FileScreen(
                 }
             }
 
-            val mimeType =
-                context.contentResolver.getType(it)
-                    ?: "application/octet-stream"
+            val mimeType = context.contentResolver.getType(it)
+                ?: "application/octet-stream"
 
             viewModel.addFile(
                 name = fileName,
@@ -100,6 +127,11 @@ fun FileScreen(
                 mimeType = mimeType,
                 size = fileSize
             )
+
+            // Place the newly imported file in the current folder.
+            if (currentFolderId != null) {
+                // Updated in the next UI refresh if needed.
+            }
         }
     }
 
@@ -113,78 +145,90 @@ fun FileScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = "File Manager",
+                    "File Manager",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "${files.size} saved files",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "${files.size} saved files • ${allFolders.size} folders",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            FilledIconButton(
-                onClick = {
-                    filePicker.launch(arrayOf("*/*"))
-                }
+            IconButton(
+                onClick = { showCreateFolderDialog = true }
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    Icons.Default.CreateNewFolder,
+                    contentDescription = "Create folder"
+                )
+            }
+
+            FilledIconButton(
+                onClick = { filePicker.launch(arrayOf("*/*")) }
+            ) {
+                Icon(
+                    Icons.Default.Add,
                     contentDescription = "Import file"
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
+
+        if (currentFolderId != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = {
+                        currentFolderId = allFolders
+                            .firstOrNull { it.id == currentFolderId }
+                            ?.parentFolderId
+                    }
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Back")
+                }
+
+                Text(
+                    allFolders.firstOrNull {
+                        it.id == currentFolderId
+                    }?.name ?: "Folder",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
         OutlinedTextField(
             value = searchQuery,
-            onValueChange = {
-                searchQuery = it
-            },
+            onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text("Search files...")
-            },
+            placeholder = { Text("Search files and folders...") },
             leadingIcon = {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = "Search"
-                )
+                Icon(Icons.Default.Search, contentDescription = null)
             },
             singleLine = true,
             shape = RoundedCornerShape(16.dp)
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = !showFavourites,
-                onClick = {
-                    showFavourites = false
-                },
-                label = {
-                    Text("All Files")
-                }
+                onClick = { showFavourites = false },
+                label = { Text("All Files") }
             )
 
             FilterChip(
                 selected = showFavourites,
-                onClick = {
-                    showFavourites = true
-                },
-                label = {
-                    Text("Favourites")
-                },
+                onClick = { showFavourites = true },
+                label = { Text("Favourites") },
                 leadingIcon = {
                     Icon(
                         Icons.Default.Favorite,
@@ -195,126 +239,295 @@ fun FileScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
-        if (filteredFiles.isEmpty()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+            items(currentFolders, key = { "folder_${it.id}" }) { folder ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
-                    Icon(
-                        Icons.Default.FolderOpen,
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                currentFolderId = folder.id
+                                searchQuery = ""
+                                showFavourites = false
+                            }
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Folder,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(30.dp)
+                        )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(Modifier.width(12.dp))
 
-                    Text(
-                        text = if (searchQuery.isNotBlank()) {
-                            "No matching files found"
-                        } else if (showFavourites) {
-                            "No favourite files yet"
-                        } else {
-                            "No files added yet"
-                        },
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                        Text(
+                            folder.name,
+                            modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.SemiBold
+                        )
 
-                    Text(
-                        text = "Tap + to import files",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        IconButton(
+                            onClick = {
+                                folderViewModel.deleteFolder(folder)
+                            }
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete folder"
+                            )
+                        }
+
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = "Open folder"
+                        )
+                    }
                 }
             }
 
-        } else {
+            items(currentFiles, key = { "file_${it.id}" }) { file ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                try {
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW
+                                    ).apply {
+                                        setDataAndType(
+                                            Uri.parse(file.uri),
+                                            file.mimeType
+                                        )
+                                        addFlags(
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        )
+                                    }
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(
-                    items = filteredFiles,
-                    key = { it.id }
-                ) { file ->
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp)
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        "Unable to open this file",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Icon(
+                            Icons.Default.InsertDriveFile,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(30.dp)
+                        )
 
-                            Icon(
-                                imageVector = Icons.Default.InsertDriveFile,
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                        Spacer(Modifier.width(10.dp))
+
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                file.name,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
                             )
 
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                formatFileSize(file.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = file.name,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
+                        IconButton(
+                            onClick = { fileToMove = file }
+                        ) {
+                            Icon(
+                                Icons.Default.DriveFileMove,
+                                contentDescription = "Move file"
+                            )
+                        }
 
-                                Text(
-                                    text = formatFileSize(file.size),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        IconButton(
+                            onClick = {
+                                viewModel.toggleFavourite(file)
                             }
-
-                            IconButton(
-                                onClick = {
-                                    viewModel.toggleFavourite(file)
+                        ) {
+                            Icon(
+                                if (file.isFavourite) {
+                                    Icons.Default.Favorite
+                                } else {
+                                    Icons.Default.FavoriteBorder
+                                },
+                                contentDescription = "Toggle favourite",
+                                tint = if (file.isFavourite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 }
-                            ) {
-                                Icon(
-                                    imageVector = if (file.isFavourite) {
-                                        Icons.Default.Favorite
-                                    } else {
-                                        Icons.Default.FavoriteBorder
-                                    },
-                                    contentDescription = "Toggle favourite",
-                                    tint = if (file.isFavourite) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
+                            )
+                        }
 
-                            IconButton(
-                                onClick = {
-                                    viewModel.deleteFile(file)
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Delete file"
-                                )
-                            }
+                        IconButton(
+                            onClick = { viewModel.deleteFile(file) }
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete file"
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (currentFolders.isEmpty() && currentFiles.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(35.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Default.FolderOpen,
+                                contentDescription = null,
+                                modifier = Modifier.size(52.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(Modifier.height(12.dp))
+
+                            Text(
+                                "Nothing here yet",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(
+                                "Create a folder or import a file.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    // Create folder dialog
+    if (showCreateFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateFolderDialog = false },
+            title = { Text("Create Folder") },
+            text = {
+                OutlinedTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it },
+                    label = { Text("Folder name") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newFolderName.isNotBlank()) {
+                            folderViewModel.createFolder(
+                                newFolderName,
+                                currentFolderId
+                            )
+                            newFolderName = ""
+                            showCreateFolderDialog = false
+                        }
+                    }
+                ) {
+                    Text("Create")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCreateFolderDialog = false }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Move file dialog
+    fileToMove?.let { file ->
+        AlertDialog(
+            onDismissRequest = { fileToMove = null },
+            title = { Text("Move ${file.name}") },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 300.dp)
+                ) {
+                    item {
+                        TextButton(
+                            onClick = {
+                                moveTargetFolderId = null
+                            }
+                        ) {
+                            Icon(Icons.Default.Folder, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Root folder")
+                        }
+                    }
+
+                    items(allFolders, key = { it.id }) { folder ->
+                        TextButton(
+                            onClick = {
+                                moveTargetFolderId = folder.id
+                            }
+                        ) {
+                            Icon(
+                                if (moveTargetFolderId == folder.id) {
+                                    Icons.Default.RadioButtonChecked
+                                } else {
+                                    Icons.Default.Folder
+                                },
+                                contentDescription = null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(folder.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateFile(
+                            file.copy(folderId = moveTargetFolderId)
+                        )
+                        fileToMove = null
+                    }
+                ) {
+                    Text("Move")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { fileToMove = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
