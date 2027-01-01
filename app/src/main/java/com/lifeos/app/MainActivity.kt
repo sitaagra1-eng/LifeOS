@@ -4,6 +4,10 @@ package com.lifeos.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -104,6 +109,7 @@ fun LifeOSApp(
     fileViewModel: FileViewModel,
     fileFolderViewModel: FileFolderViewModel
 ) {
+    var showLaunchSplash by remember { mutableStateOf(true) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var isSearchOpen by remember { mutableStateOf(false) }
 
@@ -112,6 +118,11 @@ fun LifeOSApp(
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        delay(1_250)
+        showLaunchSplash = false
+    }
 
     val tabNames = listOf(
         "Home", "Planner", "Tasks", "Notes", "Goals",
@@ -244,7 +255,7 @@ fun LifeOSApp(
         Scaffold(
             containerColor = NavyBackground,
             topBar = {
-                if (!isSearchOpen) {
+                if (!isSearchOpen && !showLaunchSplash) {
                     TopAppBar(
                         title = {
                             Text(
@@ -288,7 +299,7 @@ fun LifeOSApp(
                 }
             },
             bottomBar = {
-                if (!isSearchOpen) {
+                if (!isSearchOpen && !showLaunchSplash) {
                     NavigationBar(
                         containerColor = NavySurface,
                         contentColor = TextPrimary
@@ -329,7 +340,7 @@ fun LifeOSApp(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(
-                        if (isSearchOpen) {
+                        if (isSearchOpen || showLaunchSplash) {
                             PaddingValues(0.dp)
                         } else {
                             padding
@@ -431,6 +442,15 @@ fun LifeOSApp(
 
                         10 -> ProfileScreen()
                     }
+                }
+
+                AnimatedVisibility(
+                    visible = showLaunchSplash,
+                    modifier = Modifier.fillMaxSize(),
+                    enter = fadeIn(tween(250)),
+                    exit = fadeOut(tween(450))
+                ) {
+                    LifeOSLaunchSplash()
                 }
             }
         }
@@ -552,3 +572,63 @@ fun HomeScreen(
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    color = PurplePrimary,
+                    trackColor = NavySurface
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = "$completedTasks of ${tasks.size} tasks completed",
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(NavySurface)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = PurplePrimary,
+            modifier = Modifier.size(20.dp)
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            text = value,
+            color = TextPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = title,
+            color = TextSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
